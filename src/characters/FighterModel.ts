@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AnimationController, IDX_ROOTY, IDX_ROOTZ, IDX_TILT, JOINTS, type Joint, type Pose } from './AnimationController';
 import type { AttackData } from '../combat/types';
-import { registerClips } from './ProceduralClips';
+import { registerClips, breath } from './ProceduralClips';
 import { LayeredAnimator, type LayerPlan } from './AnimationLayers';
 import type { GltfAvatar } from './GltfAvatar';
 import { Fighter } from '../combat/Fighter';
@@ -30,6 +30,7 @@ export class FighterModel {
   private lastPos = { x: NaN, z: NaN };
   /** Character-select showcase: play the relaxed SHOWCASE idle instead of the combat guard stance. */
   showcase = false;
+  private showT = 0;
   private bladeBase = new THREE.Object3D();
   private bladeTip = new THREE.Object3D();
   private trail: WeaponTrail;
@@ -125,6 +126,10 @@ export class FighterModel {
     const frame = f.state === 'attack' ? f.attackFrame : f.stateFrame;
     const pose = this.layers.update(frozen ? 0 : dt, plan);
     this.apply(pose);
+    if (this.showcase) { // the chest visibly fills and empties with each breath
+      this.showT += dt; const b = breath(this.showT);
+      this.joints.torso.scale.set(1 + 0.045 * b, 1 + 0.018 * b, 1 + 0.07 * b);
+    }
     this.trail.update(this.bladeBase, this.bladeTip, f.state === 'attack' && f.attackPhase !== 'recovery' && f.attackFrame > (f.attack?.startup ?? 0) * 0.5);
   }
 

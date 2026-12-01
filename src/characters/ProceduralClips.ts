@@ -240,6 +240,16 @@ const ID_POSES: Record<WeaponKind, Record<string, Atk>> = {
   },
 };
 
+/** One breath: 0 = fully exhaled, 1 = fully inhaled. A 4.4 s cycle: a smooth inhale (1.7 s), a short hold, a slower exhale (2.2 s), a brief rest. */
+export const BREATH_PERIOD = 4.4;
+export function breath(time: number): number {
+  const p = (((time % BREATH_PERIOD) + BREATH_PERIOD) % BREATH_PERIOD) / BREATH_PERIOD, sm = (t: number) => t * t * (3 - 2 * t);
+  if (p < 0.39) return sm(p / 0.39);
+  if (p < 0.47) return 1;
+  if (p < 0.97) return 1 - sm((p - 0.47) / 0.5);
+  return 0;
+}
+
 const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const easeOut = (t: number) => { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); };
 const easeInQuad = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t; };
@@ -268,11 +278,11 @@ export function registerClips(ctrl: AnimationController, def: CharacterDef): voi
 
   // character-select showcase idle: relaxed, upright and unhurried - breathing, a slow weight shift, a calm look around, weapon held low
   ctrl.register('SHOWCASE', ({ time }) => {
-    const br = Math.sin(time * 1.9), sw = Math.sin(time * 0.7), look = Math.sin(time * 0.45);
+    const b = breath(time), br = b - 0.45, sw = Math.sin(time * 0.5), look = Math.sin(time * 0.33); // br: centred breath, + inhale / - exhale
     const k = kind === 'spear' ? 1 : 0; // the spear is held more upright, close to the body
     return makePose({
-      rootY: 0.0 - 0.012 * br - 0.01 * Math.abs(sw), rootZ: 0, hips: V(0, 6 * sw, 2 * sw), torso: V(1.5 + 1.2 * br, -4 * sw + 3 * look, -1.5 * sw), head: V(-2 + 1.5 * br, 12 * look - 4 * sw, 0),
-      shR: V(-14 - 6 * k + 1.5 * br, 0, -9), elR: V(-32 - 18 * k, 0, 0), shL: V(6 + 2 * br, 0, 8), elL: V(-14 - 4 * br, 0, 0),
+      rootY: 0.03 * br - 0.01 * Math.abs(sw), rootZ: 0, hips: V(-1.2 * br, 5 * sw, 1.5 * sw), torso: V(2 - 7 * br, -3 * sw + 3 * look, -1.2 * sw), head: V(-1 - 5 * br, 10 * look - 3 * sw, 0),
+      shR: V(-14 - 6 * k + 2 * br, 0, -9 - 7 * br), elR: V(-32 - 18 * k + 4 * br, 0, 0), shL: V(6 - 2 * br, 0, 8 + 7 * br), elL: V(-14 + 4 * br, 0, 0),
       hpR: V(2 - 2 * sw, 0, 3), knR: V(5 + 3 * Math.max(0, sw), 0, 0), hpL: V(-1 + 2 * sw, 0, -3), knL: V(4 + 3 * Math.max(0, -sw), 0, 0),
     });
   }, 0.25);

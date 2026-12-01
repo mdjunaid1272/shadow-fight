@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AnimationController, IDX_ROOTY, IDX_ROOTZ, JOINTS, POSE_SIZE } from '../src/characters/AnimationController';
 import { CHARACTERS } from '../src/characters/CharacterData';
 import { applyStyle, STYLE_IDS } from '../src/combat/Styles';
-import { registerClips } from '../src/characters/ProceduralClips';
+import { registerClips, breath, BREATH_PERIOD } from '../src/characters/ProceduralClips';
 import { ParticleSystem } from '../src/core/ParticleSystem';
 
 let fails = 0;
@@ -55,6 +55,24 @@ for (const def of DEFS) {
   const strikeFrame = series.indexOf(Math.max(...series.slice(0, a.startup + a.active + 2)));
   const peakFrame = series.indexOf(Math.min(...series.slice(0, a.startup + 1)));
   ok(strikeFrame >= a.startup - 4 && strikeFrame <= a.startup + a.active + 1, `heavy strike pose lands in the active window (frame ${strikeFrame}, active ${a.startup}-${a.startup + a.active}; windup peak ${peakFrame})`);
+}
+
+// character-select breathing: a full inhale and exhale every few seconds, smooth, and clearly visible in the pose
+{
+  let lo = 1, hi = 0, worstStep = 0, prev = breath(0);
+  for (let i = 1; i <= BREATH_PERIOD * 60 * 2; i++) { const b = breath(i / 60); lo = Math.min(lo, b); hi = Math.max(hi, b); worstStep = Math.max(worstStep, Math.abs(b - prev)); prev = b; }
+  ok(lo === 0 && hi === 1, `breath cycle spans fully exhaled (${lo}) to fully inhaled (${hi})`);
+  ok(worstStep < 0.04, `breath changes smoothly (largest 60 Hz step ${worstStep.toFixed(3)})`);
+  for (const def of CHARACTERS) {
+    const c = new AnimationController(); registerClips(c, def);
+    let pMin = Infinity, pMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+    for (let i = 0; i < BREATH_PERIOD * 60 + 30; i++) {
+      const p = c.update(DT, 'SHOWCASE', 0);
+      if (i < 20) continue; // let the crossfade in settle
+      pMin = Math.min(pMin, p[3]); pMax = Math.max(pMax, p[3]); yMin = Math.min(yMin, p[IDX_ROOTY]); yMax = Math.max(yMax, p[IDX_ROOTY]);
+    }
+    ok(((pMax - pMin) * 180) / Math.PI > 5 && yMax - yMin > 0.02, `${def.id}: SHOWCASE breathes (chest tilts ${(((pMax - pMin) * 180) / Math.PI).toFixed(1)} deg, body rises ${((yMax - yMin) * 100).toFixed(1)} cm)`);
+  }
 }
 
 // particle pool: bounded, recycles, fades to nothing

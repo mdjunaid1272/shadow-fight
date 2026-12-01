@@ -258,7 +258,7 @@ export class Game {
     this.playerId = id;
     this.setupFighters(id, this.enemyId);
     this.fighters[0].reset(0, 0, 1); this.fighters[1].reset(0, 0, 1);
-    this.models[1].root.visible = false; this.models[0].root.visible = true;
+    this.models[1].root.visible = false; this.models[0].root.visible = true; this.models[0].showcase = true;
     this.cam.cinematic(this.fighters[0], 99999, 1, { zoom: 0.4 }); // character/store preview close-up
     this.hud.setVisible(false);
   }

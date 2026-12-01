@@ -28,6 +28,8 @@ export class FighterModel {
   /** Base / upper-body / lower-body layers over the pose controller (see AnimationLayers.ts). */
   readonly layers = new LayeredAnimator(this.anim);
   private lastPos = { x: NaN, z: NaN };
+  /** Character-select showcase: play the relaxed SHOWCASE idle instead of the combat guard stance. */
+  showcase = false;
   private bladeBase = new THREE.Object3D();
   private bladeTip = new THREE.Object3D();
   private trail: WeaponTrail;
@@ -104,6 +106,7 @@ export class FighterModel {
     this.root.rotation.y = Math.atan2(f.fx, f.fz);
     let clip = FighterModel.clipFor(f);
     if (clip === 'WALK' && backward) clip = 'BACKWARD';
+    if (this.showcase) clip = 'SHOWCASE';
     const frameOf = f.state === 'attack' ? f.attackFrame : f.stateFrame;
     const plan: LayerPlan = { base: { clip, frame: frameOf } };
     if (move !== 0 && (clip === 'BLOCK' || clip === 'PARRY')) plan.lower = { clip: move > 0 ? 'WALK' : 'BACKWARD', frame: frameOf };

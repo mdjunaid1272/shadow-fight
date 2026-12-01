@@ -8,7 +8,7 @@ import { ParticleSystem } from '../src/core/ParticleSystem';
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const DT = 1 / 60;
-const REQUIRED = ['IDLE', 'WALK', 'BACKWARD', 'JUMP', 'BLOCK', 'DODGE', 'HIT_FRONT', 'HIT_FRONT_B', 'HIT_HEAVY', 'LAUNCH', 'KNOCKDOWN', 'DEFEAT', 'GETUP', 'VICTORY', 'RUN', 'FALL', 'LAND', 'DODGE_LEFT', 'DODGE_RIGHT', 'HIT_BACK', 'STAGGER', 'WEAPON_ATTACK', 'HIT_HEAD', 'HIT_BODY', 'HIT_LEG', 'PARRY', 'IDLE_B', 'CROUCH'];
+const REQUIRED = ['IDLE', 'WALK', 'BACKWARD', 'JUMP', 'BLOCK', 'DODGE', 'HIT_FRONT', 'HIT_FRONT_B', 'HIT_HEAVY', 'LAUNCH', 'KNOCKDOWN', 'DEFEAT', 'GETUP', 'VICTORY', 'RUN', 'FALL', 'LAND', 'DODGE_LEFT', 'DODGE_RIGHT', 'HIT_BACK', 'STAGGER', 'WEAPON_ATTACK', 'HIT_HEAD', 'HIT_BODY', 'HIT_LEG', 'PARRY', 'IDLE_B', 'CROUCH', 'SHOWCASE'];
 
 // every character in every fighting style (the style adds moves, each of which needs an animation)
 const DEFS = STYLE_IDS.flatMap((style) => CHARACTERS.map((c) => ({ ...c, id: style === 'classic' ? c.id : `${c.id}/${style}`, stats: applyStyle(c.stats, style) })));

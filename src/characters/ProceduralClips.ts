@@ -266,6 +266,16 @@ export function registerClips(ctrl: AnimationController, def: CharacterDef): voi
   };
   ctrl.register('IDLE', ({ time }) => breathe(time), 0.15);
 
+  // character-select showcase idle: relaxed, upright and unhurried - breathing, a slow weight shift, a calm look around, weapon held low
+  ctrl.register('SHOWCASE', ({ time }) => {
+    const br = Math.sin(time * 1.9), sw = Math.sin(time * 0.7), look = Math.sin(time * 0.45);
+    const k = kind === 'spear' ? 1 : 0; // the spear is held more upright, close to the body
+    return makePose({
+      rootY: 0.0 - 0.012 * br - 0.01 * Math.abs(sw), rootZ: 0, hips: V(0, 6 * sw, 2 * sw), torso: V(1.5 + 1.2 * br, -4 * sw + 3 * look, -1.5 * sw), head: V(-2 + 1.5 * br, 12 * look - 4 * sw, 0),
+      shR: V(-14 - 6 * k + 1.5 * br, 0, -9), elR: V(-32 - 18 * k, 0, 0), shL: V(6 + 2 * br, 0, 8), elL: V(-14 - 4 * br, 0, 0),
+      hpR: V(2 - 2 * sw, 0, 3), knR: V(5 + 3 * Math.max(0, sw), 0, 0), hpL: V(-1 + 2 * sw, 0, -3), knL: V(4 + 3 * Math.max(0, -sw), 0, 0),
+    });
+  }, 0.25);
   const walk = (dir: number) => ({ time }: { time: number }) => {
     const ph = time * 9 * dir, s = Math.sin(ph);
     const lift = Math.max(0, Math.sin(ph)), lift2 = Math.max(0, -Math.sin(ph));

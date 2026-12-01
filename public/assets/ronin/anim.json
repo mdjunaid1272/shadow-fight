@@ -1,0 +1,1 @@
+{"cell": 240, "rows": ["idle", "walk", "back", "jump", "block", "crouch"], "counts": {"idle": 8, "walk": 8, "back": 8, "jump": 6, "block": 5, "crouch": 4}}

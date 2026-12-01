@@ -18,6 +18,8 @@ export interface CharacterDef {
   /** 1-10 display ratings for the select screen. */
   ratings: { power: number; speed: number; range: number; defense: number };
   blurb: string;
+  /** Optional art: a crop (x, y, w, h in px) of an image sheet shown in the character panel. */
+  portrait?: { src: string; sheet: [number, number]; crop: [number, number, number, number] };
   stats: CharacterStats;
 }
 
@@ -28,7 +30,8 @@ const move = (d: AttackData): AttackData => d;
 export const CHARACTERS: CharacterDef[] = [
   {
     id: 'ronin', name: 'RONIN', style: 'Balanced sword combat', weapon: 'katana', weaponName: 'Katana', scale: 1,
-    palette: { skin: 0xd9a47e, cloth: 0x34447f, clothDark: 0x1f2850, accent: 0xc8203c, hair: 0x1b1512, metal: 0xcfd6e0, glow: 0xff3050 },
+    palette: { skin: 0xd9a47e, cloth: 0x2b2d37, clothDark: 0x16171d, accent: 0xc8203c, hair: 0x14100e, metal: 0x9aa0ad, glow: 0xff3050 }, // charcoal armour and black hakama with red trim, per the reference sheet
+    portrait: { src: 'assets/ronin-sheet.png', sheet: [1536, 1024], crop: [0, 0, 240, 312] },
     abilities: ['Shadow Slash', 'Crimson Execution'],
     ratings: { power: 6, speed: 6, range: 6, defense: 6 },
     blurb: 'A masterless swordsman. Fair in every way, dangerous in all of them.',

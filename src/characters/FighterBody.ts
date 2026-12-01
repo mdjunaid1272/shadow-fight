@@ -14,7 +14,9 @@ import type { Palette, WeaponKind } from './CharacterData';
 type JointMap = Record<Joint, THREE.Object3D>;
 type Disposable = { dispose(): void };
 export interface BodyOpts { id: string; palette: Palette; weapon: WeaponKind; glowBoost: number; setTrail: (g: THREE.Object3D, base: number, tip: number) => void }
-export interface BodyOut { joints: JointMap; disposables: Disposable[] }
+/** A cloth / hair piece the model sways every frame (scarf tail, ponytail). Chained pivots lag behind each other for a flowing look. */
+export interface Swayer { g: THREE.Object3D; amp: number; freq: number; phase: number; lean: number }
+export interface BodyOut { joints: JointMap; disposables: Disposable[]; sway: Swayer[] }
 
 interface Spec { sh: number; chest: number; waist: number; hip: number; arm: number; leg: number; head: number }
 const SPECS: Record<string, Spec> = {
@@ -59,6 +61,7 @@ const brushed = () => canvasTex('brushed', 64, (g, s) => { g.fillStyle = '#80808
 /** Collects geometry per (joint, material) with a transform baked in, then merges each group into one mesh. */
 class Batch {
   private map = new Map<THREE.Object3D, Map<THREE.Material, THREE.BufferGeometry[]>>();
+  readonly sway: Swayer[] = [];
   constructor(private disposables: Disposable[]) {}
   add(joint: THREE.Object3D, mat: THREE.Material, geo: THREE.BufferGeometry, o: { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; sx?: number; sy?: number; sz?: number } = {}): void {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(o.x ?? 0, o.y ?? 0, o.z ?? 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0)), new THREE.Vector3(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
@@ -129,7 +132,7 @@ export function buildFighterBody(tilt: THREE.Group, o: BodyOpts): BodyOut {
   dress(b, m, sp, hips, torso, head, legs, arms);
   weapons(b, m, o, arms);
   b.build();
-  return { joints: J, disposables };
+  return { joints: J, disposables, sway: b.sway };
 }
 
 type Legs = Array<{ hp: THREE.Group; kn: THREE.Group; side: number }>;
@@ -228,6 +231,26 @@ function dressRonin(b: Batch, m: Mats, sp: Spec, hips: THREE.Object3D, torso: TH
   b.add(head, m.accent, band, { y: 0.19, z: -0.004 });
   for (const s of [-1, 1]) b.add(head, m.accent, rbox(0.022, 0.16, 0.008, 0.003), { x: 0.02 * s, y: 0.12, z: -0.12, rz: 0.15 * s, rx: 0.25 });
   b.add(head, m.dark, rbox(0.006, 0.075, 0.004, 0.001), { x: 0.045, y: 0.115, z: 0.108, rz: -0.5 }); // scar
+  // ---- reference-sheet details: red scarf (loop + swaying tails), second pauldron, bracers on both arms, long ponytail
+  const loop = new THREE.TorusGeometry(0.105, 0.032, 8, 22); loop.rotateX(HALF);
+  b.add(torso, m.accent, loop, { y: 0.585, z: -0.005, sz: 0.9 });
+  const chain = (parent: THREE.Object3D, mat: THREE.Material, w: number, segs: number, segLen: number, o: { x: number; y: number; z: number; rz?: number }, amp: number, freq: number, lean: number): void => {
+    let p: THREE.Object3D = parent, y = o.y;
+    for (let i = 0; i < segs; i++) {
+      const g = new THREE.Group(); g.position.set(i === 0 ? o.x : 0, i === 0 ? y : -segLen, i === 0 ? o.z : 0); if (i === 0 && o.rz) g.rotation.z = o.rz; p.add(g);
+      b.add(g, mat, rbox(w * (1 - i * 0.08), segLen * 1.06, 0.012, 0.004), { y: -segLen / 2 });
+      b.sway.push({ g, amp: amp * (1 + i * 0.7), freq: freq + i * 0.25, phase: i * 0.9 + o.x * 9, lean }); p = g;
+    }
+  };
+  chain(torso, m.accent, 0.1, 4, 0.14, { x: 0.05, y: 0.57, z: -sp.chest * 0.7, rz: 0.06 }, 0.07, 2.1, 0.5); // long scarf tail down the back
+  chain(torso, m.accent, 0.07, 3, 0.12, { x: -0.07, y: 0.56, z: -sp.chest * 0.62, rz: -0.12 }, 0.09, 2.6, 0.5); // shorter second tail
+  chain(head, m.hair, 0.05, 3, 0.1, { x: 0, y: 0.27, z: -0.06 }, 0.1, 1.9, 0.6);                              // ponytail
+  const R2 = arms.find((a) => a.side < 0)!;
+  for (let i = 0; i < 3; i++) b.add(R2.sh, m.dark, rbox(0.17, 0.045, 0.15, 0.015), { x: -0.02, y: 0.05 - i * 0.05, rz: 0.25, sx: 1 - i * 0.08 });
+  b.add(R2.sh, m.accent, rbox(0.17, 0.012, 0.155, 0.004), { x: -0.02, y: 0.075, rz: 0.25 });
+  b.add(L.el, m.metal, limb(0.2, sp.arm * 1.15, sp.arm * 0.95, 0, 0.5), { y: -0.07 });
+  b.add(L.el, m.leather, limb(0.03, sp.arm * 1.25, sp.arm * 1.25, 0, 0.5), { y: -0.07 });
+  for (const a of [L, R2]) b.add(a.el, m.accent, limb(0.02, sp.arm * 1.3, sp.arm * 1.3, 0, 0.5), { y: -0.2 });  // red bracer band
   // scabbard on the left hip (the katana in hand is drawn)
   b.add(hips, m.dark, new THREE.CapsuleGeometry(0.026, 0.72, 4, 8), { x: 0.2, y: 0.02, z: -0.3, rx: HALF * 0.96, rz: 0.1 });
   b.add(hips, m.accent, rbox(0.06, 0.05, 0.05, 0.01), { x: 0.2, y: 0.02, z: -0.02 });

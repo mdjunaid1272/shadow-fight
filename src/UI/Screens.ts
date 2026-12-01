@@ -92,8 +92,12 @@ export class Screens {
     if (c.dailyAvailable) {
       const d = el('button', 'mini', '&#127873; DAILY REWARD'); d.style.cssText = 'position:absolute;top:14px;left:18px;'; d.onclick = c.onDaily; s.append(d);
     }
-    s.append(el('h1', 'logo', 'SHADOW<br>CLASH'), el('div', 'tag', 'THE ART OF COMBAT. THE POWER OF SHADOWS.'));
-
+    // drifting embers behind everything (pure CSS, a few cheap elements)
+    const embers = el('div', 'embers');
+    for (let i = 0; i < 22; i++) { const e = el('i'); e.style.cssText = `left:${(i * 47) % 100}%;--d:${6 + (i * 7) % 9}s;--dl:${-(i * 1.7) % 12}s;--sz:${2 + (i % 4)}px;--dx:${((i * 13) % 40) - 20}px`; embers.append(e); }
+    s.prepend(embers);
+    const left = el('div', 'home-left');
+    left.append(el('div', 'eyebrow', 'FIGHT &middot; ADAPT &middot; SURVIVE'), el('h1', 'logo', '<span>SHADOW</span><span class="c">CLASH</span><i class="slash"></i>'), el('div', 'tag', 'THE ART OF COMBAT. THE POWER OF SHADOWS.'));
     const modes = el('div', 'modes');
     for (const [id, label] of [['duel', 'DUEL'], ['story', 'STORY'], ['tournament', 'TOURNAMENT'], ['survival', 'SURVIVAL'], ['training', 'TRAINING']] as const) {
       const b = el('button', 'btn' + (id === 'duel' ? ' primary' : ''), `<span>${label}</span>`); b.onclick = () => c.onMode(id); modes.append(b);
@@ -116,8 +120,11 @@ export class Screens {
       if (id === 'missions' && c.claimableMissions > 0) b.append(el('span', 'badge', String(c.claimableMissions)));
       navs.append(b);
     }
-    s.append(modes, diff, arenas, navs);
-    s.append(el('div', 'controls-card', '<b>MOVE</b> A / D &nbsp; <b>JUMP</b> W &nbsp; <b>BLOCK</b> S &nbsp; <b>SIDESTEP</b> Q / E &nbsp; <b>LIGHT</b> J &nbsp; <b>HEAVY</b> K &nbsp; <b>KICK</b> L &nbsp; <b>SPECIAL</b> U &nbsp; <b>ULTIMATE</b> I &nbsp; <b>PAUSE</b> Esc &nbsp; <b>FULLSCREEN</b> F'));
+    const setup = el('div', 'setup');
+    setup.append(el('label', '', 'DIFFICULTY'), diff, el('label', '', 'ARENA'), arenas);
+    modes.querySelectorAll('.btn').forEach((b, i) => (b as HTMLElement).style.setProperty('--i', String(i)));
+    left.append(modes);
+    s.append(left, setup, navs);    s.append(el('div', 'controls-card', '<b>MOVE</b> A / D &nbsp; <b>BLOCK</b> HOLD BACK &nbsp; <b>JUMP</b> W &nbsp; <b>LIGHT</b> J &nbsp; <b>HEAVY</b> K &nbsp; <b>KICK</b> L &nbsp; <b>GRAB</b> G &nbsp; <b>STYLE</b> B &nbsp; <b>SPECIAL</b> U &nbsp; <b>ULT</b> I &nbsp; <b>PAUSE</b> Esc'));
   }
 
   // ---------------------------------------------------------------- story map

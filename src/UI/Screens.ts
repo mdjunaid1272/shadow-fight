@@ -362,6 +362,12 @@ export class Screens {
       b.onclick = () => { st.fightingStyle = sid; fseg.querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); showStyle(sid); c.onChange(); }; fseg.append(b);
     }
     fsEl.append(fseg); sc.append(fsEl); showStyle(st.fightingStyle); sc.append(fnote);
+    const ra = el('div', 'slider', '<span>RONIN ART</span>'); const raseg = el('div', 'seg');
+    for (const [v, label] of [['painted', 'PAINTED'], ['model', '3D MODEL']] as const) {
+      const b = el('button', st.roninArt === v ? 'sel' : '', label);
+      b.onclick = () => { st.roninArt = v; raseg.querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); c.onChange(); }; raseg.append(b);
+    }
+    ra.append(raseg); sc.append(ra); sc.append(el('div', 'note', 'Painted: Ronin is drawn from eight hand-painted views that turn with the camera; the body moves as a whole (lunges, leans, hit shake). 3D model: the jointed body with swinging limbs. Applies to the next fight.'));
     const cs = el('div', 'slider', '<span>CAMERA STYLE</span>'); const cseg = el('div', 'seg');
     for (const [v, label] of [['hybrid', 'HYBRID'], ['sideon', 'SIDE-ON'], ['calm', 'CALM'], ['dynamic', 'DYNAMIC']] as const) {
       const b = el('button', st.cameraStyle === v ? 'sel' : '', label);

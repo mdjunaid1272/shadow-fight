@@ -71,16 +71,16 @@ export class FighterModel {
   /** Map fighter simulation state to a clip name. */
   static clipFor(f: Fighter): string {
     switch (f.state) {
-      case 'idle': return f.landTimer > 0 ? 'LAND' : 'IDLE';
+      case 'idle': return f.landTimer > 0 ? 'LAND' : Math.floor(f.stateFrame / 420) % 2 === 1 ? 'IDLE_B' : 'IDLE';
       case 'walk': return f.running ? 'RUN' : 'WALK'; // direction decided by caller via backward flag
       case 'jump': return f.vy < 0 ? 'FALL' : 'JUMP';
-      case 'block': return 'BLOCK';
+      case 'block': return f.counterWindow > 0 ? 'PARRY' : 'BLOCK';
       case 'crouch': return 'CROUCH';
       case 'grabbed': return 'HIT_HEAVY';
       case 'blockstun': return f.stunFrames >= 18 ? 'STAGGER' : 'BLOCK';
       case 'dodge': return f.dodgeDir > 0 ? 'DODGE_RIGHT' : 'DODGE_LEFT';
       case 'attack': return f.attack?.clip ?? 'IDLE';
-      case 'hitstun': return f.guardBroken || f.stagger ? 'STAGGER' : f.hitFromBack ? 'HIT_BACK' : f.stunFrames >= 28 ? 'HIT_HEAVY' : f.hitsTaken % 2 ? 'HIT_FRONT' : 'HIT_FRONT_B';
+      case 'hitstun': return f.guardBroken || f.stagger ? 'STAGGER' : f.hitFromBack ? 'HIT_BACK' : f.hitZone === 'head' ? 'HIT_HEAD' : f.hitZone === 'leg' ? 'HIT_LEG' : f.stunFrames >= 28 ? 'HIT_HEAVY' : f.hitsTaken % 2 ? 'HIT_BODY' : 'HIT_FRONT';
       case 'knockdown': case 'defeat': return f.grounded && f.vy === 0 ? (f.state === 'defeat' ? 'DEFEAT' : 'KNOCKDOWN') : 'LAUNCH';
       case 'getup': return 'GETUP';
       case 'victory': return 'VICTORY';

@@ -202,6 +202,44 @@ const ATTACKS: Record<WeaponKind, Record<string, Atk>> = {  katana: {
   },
 };
 
+/**
+ * Per-character key poses for individual moves, looked up by attack id BEFORE the shared pose set, so a move that
+ * used to borrow LIGHT1/LIGHT2 now has its own silhouette: counter, dash/sprint strike, third light, back-air.
+ */
+const DASH_THRUST: Record<WeaponKind, Atk> = {
+  katana: { wind: { rootY: -0.16, rootZ: -0.08, torso: V(22, -34, 0), hips: V(12, -14, 0), shR: V(-60, 0, -40), elR: V(-70, 0, 0), shL: V(-50, 0, 30), hpR: V(-30, 0, 4), knR: V(60, 0, 0), hpL: V(26, 0, -4), knL: V(50, 0, 0) },
+    strike: { rootY: -0.3, rootZ: 0.45, torso: V(34, 22, 0), hips: V(18, 14, 0), shR: V(-90, 0, -4), elR: V(-4, 0, 0), shL: V(-86, 0, 12), elL: V(-20, 0, 0), hpR: V(-70, 0, 4), knR: V(24, 0, 0), hpL: V(38, 0, -4), knL: V(8, 0, 0) } },
+  daggers: { wind: { rootY: -0.3, rootZ: -0.1, torso: V(30, -20, 0), hips: V(18, -8, 0), shR: V(10, 0, -20), elR: V(-80, 0, 0), shL: V(10, 0, 20), elL: V(-80, 0, 0), hpR: V(-24, 0, 6), knR: V(76, 0, 0), hpL: V(28, 0, -6), knL: V(76, 0, 0), head: V(-24, 0, 0) },
+    strike: { rootY: -0.36, rootZ: 0.5, torso: V(44, 14, 0), hips: V(22, 8, 0), shR: V(-104, 0, -14), elR: V(-4, 0, 0), shL: V(-56, 0, 24), elL: V(-36, 0, 0), hpR: V(-80, 0, 4), knR: V(24, 0, 0), hpL: V(42, 0, -4), knL: V(8, 0, 0), head: V(-36, 0, 0) } },
+  gauntlets: { wind: { rootY: -0.2, rootZ: -0.06, torso: V(30, -26, 0), hips: V(14, -10, 0), shR: V(-30, 0, -24), elR: V(-120, 0, 0), shL: V(-60, 0, 22), elL: V(-110, 0, 0), hpR: V(-30, 0, 9), knR: V(60, 0, 0), hpL: V(26, 0, -9), knL: V(50, 0, 0) },
+    strike: { rootY: -0.3, rootZ: 0.5, torso: V(54, 6, 0), hips: V(26, 4, 0), shR: V(-70, 0, -30), elR: V(-60, 0, 0), shL: V(-70, 0, 30), elL: V(-60, 0, 0), hpR: V(-74, 0, 9), knR: V(40, 0, 0), hpL: V(40, 0, -9), knL: V(14, 0, 0), head: V(-30, 0, 0) } }, // shoulder charge
+  spear: { wind: { rootY: -0.22, rootZ: -0.12, torso: V(18, -42, 0), hips: V(10, -14, 0), shR: V(-34, 0, -22), elR: V(-100, 0, 0), shL: V(-64, 0, 28), elL: V(-66, 0, 0), hpR: V(-30, 0, 4), knR: V(56, 0, 0), hpL: V(30, 0, -4), knL: V(56, 0, 0) },
+    strike: { rootY: -0.34, rootZ: 0.6, torso: V(40, 14, 0), hips: V(20, 8, 0), shR: V(-90, 0, 0), elR: V(0, 0, 0), shL: V(-86, 0, 10), elL: V(-12, 0, 0), hpR: V(-78, 0, 4), knR: V(20, 0, 0), hpL: V(46, 0, -4), knL: V(6, 0, 0) } },
+};
+const ID_POSES: Record<WeaponKind, Record<string, Atk>> = {
+  katana: {
+    LIGHT3: { wind: { torso: V(8, -20, 0), shR: V(-160, 0, -36), elR: V(-30, 0, 0), shL: V(-120, 0, 30) }, strike: { rootZ: 0.2, rootY: -0.1, torso: V(36, 30, 0), hips: V(14, 20, 0), shR: V(-50, 0, 28), elR: V(-6, 0, 0), shL: V(-46, 0, 20), hpR: V(-44, 0, 4), knR: V(44, 0, 0), hpL: V(24, 0, -4) } }, // diagonal downward cut
+    COUNTER: { wind: { rootY: -0.24, torso: V(22, -58, 0), hips: V(12, -30, 0), shR: V(-20, 0, -70), elR: V(-30, 0, 0), shL: V(-30, 0, 28), hpR: V(-30, 0, 4), knR: V(70, 0, 0), hpL: V(26, 0, -4), knL: V(60, 0, 0) }, strike: { rootY: -0.06, rootZ: 0.26, torso: V(-8, 70, 0), hips: V(-2, 40, 0), shR: V(-150, 0, 34), elR: V(-8, 0, 0), shL: V(-60, 0, 28), hpR: V(-44, 0, 4), knR: V(30, 0, 0), hpL: V(20, 0, -4), knL: V(16, 0, 0) } }, // reverse rising cut
+    DASHSTRIKE: DASH_THRUST.katana, SPRINTSTRIKE: DASH_THRUST.katana,
+    SPECIAL_F: { wind: { rootY: -0.2, torso: V(20, -50, 0), hips: V(12, -22, 0), shR: V(-50, 0, -70), elR: V(-30, 0, 0), shL: V(-40, 0, 24), hpR: V(-30, 0, 4), knR: V(60, 0, 0), hpL: V(30, 0, -4), knL: V(50, 0, 0) }, strike: { rootY: -0.3, rootZ: 0.5, torso: V(40, 70, 0), hips: V(22, 40, 0), shR: V(-94, 0, 54), elR: V(-4, 0, 0), shL: V(-24, 0, 36), hpR: V(-76, 0, 4), knR: V(48, 0, 0), hpL: V(36, 0, -4), knL: V(14, 0, 0) } },
+  },
+  daggers: {
+    LIGHT3: { wind: { torso: V(16, 0, 0), shR: V(-80, 0, -40), elR: V(-100, 0, 0), shL: V(-80, 0, 40), elL: V(-100, 0, 0) }, strike: { rootZ: 0.22, torso: V(24, 6, 0), hips: V(12, 4, 0), shR: V(-96, 0, 24), elR: V(-8, 0, 0), shL: V(-96, 0, -24), elL: V(-8, 0, 0), hpR: V(-40, 0, 6), knR: V(46, 0, 0), hpL: V(24, 0, -6) } }, // both blades cross
+    COUNTER: { wind: { rootY: -0.3, torso: V(26, -20, 0), hips: V(14, -8, 0), shR: V(-100, 0, 30), elR: V(-110, 0, 0), shL: V(-100, 0, -30), elL: V(-110, 0, 0), hpR: V(-30, 0, 6), knR: V(70, 0, 0), hpL: V(24, 0, -6), knL: V(70, 0, 0) }, strike: { rootY: -0.36, rootZ: 0.3, torso: V(44, 40, 0), hips: V(22, 22, 0), shR: V(-30, 0, -20), elR: V(-8, 0, 0), shL: V(-80, 0, 20), elL: V(-60, 0, 0), hpR: V(-60, 0, 6), knR: V(30, 0, 0), hpL: V(34, 0, -6), knL: V(80, 0, 0) } }, // parry-crossed blades, low stab
+    DASHSTRIKE: DASH_THRUST.daggers, SPRINTSTRIKE: DASH_THRUST.daggers,
+  },
+  gauntlets: {
+    COUNTER: { wind: { rootY: -0.12, torso: V(18, 50, 0), hips: V(10, 24, 0), shR: V(-30, 0, -30), elR: V(-130, 0, 0), shL: V(-90, 0, 30), elL: V(-110, 0, 0) }, strike: { rootY: -0.16, rootZ: 0.22, torso: V(30, -52, 0), hips: V(16, -28, 0), shR: V(-76, 0, -6), elR: V(-110, 0, 0), shL: V(-50, 0, 24), elL: V(-120, 0, 0), hpR: V(-40, 0, 9), knR: V(50, 0, 0), hpL: V(28, 0, -9) } }, // elbow smash
+    DASHSTRIKE: DASH_THRUST.gauntlets, SPRINTSTRIKE: DASH_THRUST.gauntlets,
+    RUSH: { wind: { rootY: -0.14, torso: V(10, -30, 0), shR: V(-60, 0, -40), elR: V(-80, 0, 0), shL: V(-60, 0, 40), elL: V(-80, 0, 0) }, strike: { rootY: -0.24, rootZ: 0.36, torso: V(46, 8, 0), hips: V(22, 4, 0), shR: V(-86, 0, -20), elR: V(-6, 0, 0), shL: V(-86, 0, 20), elL: V(-6, 0, 0), hpR: V(-60, 0, 9), knR: V(56, 0, 0), hpL: V(32, 0, -9) } }, // double palm strike
+  },
+  spear: {
+    LIGHT3: { wind: { torso: V(0, -22, 0), shR: V(-30, 0, -20), elR: V(-90, 0, 0), shL: V(-60, 0, 22), elL: V(-40, 0, 0) }, strike: { rootZ: 0.28, rootY: -0.12, torso: V(-8, 22, 0), hips: V(-2, 14, 0), shR: V(-120, 0, -4), elR: V(-4, 0, 0), shL: V(-110, 0, 14), elL: V(-14, 0, 0), hpR: V(-44, 0, 4), knR: V(40, 0, 0), hpL: V(26, 0, -4) } }, // rising thrust
+    COUNTER: { wind: { rootY: -0.08, torso: V(12, -34, 0), hips: V(6, -16, 0), shR: V(-70, 0, 22), elR: V(-20, 0, 0), shL: V(-70, 0, 26), elL: V(-30, 0, 0) }, strike: { rootY: -0.12, rootZ: 0.2, torso: V(14, 40, 0), hips: V(6, 24, 0), shR: V(-76, 0, -30), elR: V(-8, 0, 0), shL: V(-70, 0, -10), elL: V(-20, 0, 0), hpR: V(-40, 0, 4), knR: V(40, 0, 0), hpL: V(24, 0, -4) } }, // spinning butt-end counter
+    DASHSTRIKE: DASH_THRUST.spear, SPRINTSTRIKE: DASH_THRUST.spear,
+  },
+};
+
 const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const easeOut = (t: number) => { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); };
 const easeInQuad = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t; };
@@ -323,6 +361,26 @@ export function registerClips(ctrl: AnimationController, def: CharacterDef): voi
       shR: V(-30, 0, -45), elR: V(-30, 0, 0), shL: V(-18, 0, 45), hpR: V(-12, 0, 4), knR: V(34, 0, 0), hpL: V(10, 0, -4),
     }), k * Math.min(1, amp), out);
   };
+  // body-part reactions: the player can read WHERE a hit landed. Titan shrugs hits off, Shinobi is thrown around.
+  const rx = ({ ronin: 1, shinobi: 1.25, titan: 0.7, akira: 1.05 } as Record<string, number>)[def.id] ?? 1;
+  const zone = (d: (rec: number) => PoseDef, heavy = 1) => ({ frame }: { frame: number }) => {
+    const rec = Math.exp(-frame / 7);
+    return mixPose(G, P(d(rec)), (0.55 + 0.45 * rec) * Math.min(1, rx * heavy), out);
+  };
+  ctrl.register('HIT_HEAD', zone((r) => ({ rootY: -0.06, rootZ: -0.1 * r * rx, torso: V(-16 * rx, 8, 0), hips: V(-6, 6, 0), head: V(-52 * rx, -16, 0), shR: V(-40, 0, -50), elR: V(-50, 0, 0), shL: V(-30, 0, 50), elL: V(-40, 0, 0), hpR: V(-14, 0, 4), knR: V(30, 0, 0), hpL: V(8, 0, -4) })), 0.03);
+  ctrl.register('HIT_BODY', zone((r) => ({ rootY: -0.16, rootZ: -0.06 * r * rx, torso: V(42 * rx, -6, 0), hips: V(16 * rx, 0, 0), head: V(22, -10, 0), shR: V(-70, 0, -10), elR: V(-110, 0, 0), shL: V(-70, 0, 10), elL: V(-110, 0, 0), hpR: V(-30, 0, 4), knR: V(46, 0, 0), hpL: V(18, 0, -4), knL: V(40, 0, 0) })), 0.03);
+  ctrl.register('HIT_LEG', zone((r) => ({ rootY: -0.26 - 0.04 * r, rootZ: 0.0, torso: V(18 * rx, 4, 0), hips: V(10, 6, 0), head: V(-10, -10, 0), shR: V(-60, 0, -40), elR: V(-60, 0, 0), shL: V(-50, 0, 40), elL: V(-60, 0, 0), hpR: V(-40, 0, 8), knR: V(96, 0, 0), hpL: V(24, 0, -8), knL: V(60, 0, 0) })), 0.03);
+  // defender deflects the blow: parry stance (guard raised, weapon arm sweeping across, body turned into it)
+  ctrl.register('PARRY', ({ frame }) => {
+    const sw = Math.exp(-frame / 6);
+    return P({ rootY: -0.1, rootZ: -0.05 * sw, torso: V(10, -22 + 30 * (1 - sw), 0), hips: V(6, -8, 0), head: V(-8, -26, 0), shR: V(-96, 0, -20 + 70 * (1 - sw)), elR: V(-50, 0, 0), shL: V(-70, 0, 26), elL: V(-80, 0, 0), hpR: V(-24, 0, 6), knR: V(36, 0, 0), hpL: V(16, 0, -6), knL: V(30, 0, 0) });
+  }, 0.04);
+  // second idle: a slower shift of weight with a head check, for variety when nothing happens
+  ctrl.register('IDLE_B', ({ time }) => {
+    const s = Math.sin(time * 1.1), b = Math.sin(time * persona.f * 0.8);
+    tmp.set(G); tmp[IDX_ROOTY] += -0.025 - Math.abs(s) * 0.012; tmp[3] += 0.05 + b * 0.012; tmp[4] += s * 0.12; tmp[8] = G[8] + s * 0.35; tmp[3 * 3 + 2] += Math.abs(s) * 0.05; tmp[2 * 3 + 1] += s * 0.28;
+    return tmp;
+  }, 0.4);
   ctrl.register('HIT_FRONT', hit(1, false), 0.03);
   ctrl.register('HIT_FRONT_B', hit(-1, false), 0.03);
   ctrl.register('HIT_HEAVY', hit(1, true), 0.03);
@@ -346,7 +404,7 @@ export function registerClips(ctrl: AnimationController, def: CharacterDef): voi
   for (const a of Object.values(def.stats.attacks)) {
     if (ctrl.has(a.clip)) continue;
     const key = a.poseSet ?? a.clip; // a move may reuse another move's key poses but keeps its own timing
-    const pair = ATTACKS[kind][key] ?? SHARED[key];
+    const pair = ID_POSES[kind][a.id.toUpperCase()] ?? ATTACKS[kind][key] ?? SHARED[key];
     if (!pair) { console.warn(`[Animation] no key poses for ${kind}/${key}`); continue; }
     const wind = P(pair.wind), strike = P(pair.strike);
     const antic = mixPose(G, wind, -0.16);          // small counter-move before the wind-up

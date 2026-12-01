@@ -68,6 +68,8 @@ export class Fighter {
   moveSide = 0;
   /** Last hit came from behind (drives HIT_BACK). */
   hitFromBack = false;
+  /** Where the last hit landed (drives which reaction animation plays). */
+  hitZone: 'head' | 'body' | 'leg' = 'body';
   /** Guard meter (0..GUARD_MAX). Blocking fills it; at GUARD_MAX the guard breaks. */
   guard = 0;
   private guardDelay = 0;
@@ -461,6 +463,7 @@ export class Fighter {
     this.hitsTaken++;
     this.guardBroken = false; this.stagger = false; this.parryWindow = 0;
     this.hitFromBack = dirx * this.fx + dirz * this.fz > 0.35;
+    this.hitZone = att.level === 'high' ? 'head' : att.level === 'low' ? 'leg' : 'body';
     this.kx = dirx * att.knockback; this.kz = dirz * att.knockback;
     this.attack = null;
     if (airborne) this.juggle++; else this.juggle = 0;

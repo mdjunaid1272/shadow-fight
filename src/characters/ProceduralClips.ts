@@ -109,6 +109,25 @@ const SHARED: Record<string, Atk> = {
   },
 };
 
+// ------------------------------------------------------------------ new moves: shared key poses
+Object.assign(SHARED, {
+  SPRINTKICK: { // running flying kick: tuck and coil, then the whole body drives through the kick
+    wind: { rootY: -0.12, rootZ: -0.08, torso: V(24, -10, 0), hips: V(14, -6, 0), hpR: V(-30, 0, 4), knR: V(100, 0, 0), hpL: V(26, 0, -4), knL: V(60, 0, 0), shR: V(-60, 0, -30), shL: V(-60, 0, 30) },
+    strike: { rootY: 0.02, rootZ: 0.35, torso: V(-26, 10, 0), hips: V(-10, 8, 0), hpR: V(-105, 0, 4), knR: V(6, 0, 0), hpL: V(18, 0, -4), knL: V(60, 0, 0), shR: V(-40, 0, -50), shL: V(-30, 0, 40) },
+  },
+  SPRINTHEAVY: { // charging blow: drop the shoulder, then crash through
+    wind: { rootY: -0.2, rootZ: -0.06, torso: V(30, -40, 0), hips: V(16, -20, 0), shR: V(-90, 0, -60), shL: V(-80, 0, 50), elR: V(-40, 0, 0), hpR: V(-30, 0, 4), knR: V(70, 0, 0), hpL: V(28, 0, -4), knL: V(60, 0, 0) },
+    strike: { rootY: -0.34, rootZ: 0.5, torso: V(52, 30, 0), hips: V(26, 16, 0), shR: V(-60, 0, 10), elR: V(-10, 0, 0), shL: V(-60, 0, -10), hpR: V(-80, 0, 4), knR: V(40, 0, 0), hpL: V(40, 0, -4), knL: V(10, 0, 0) },
+  },
+  BACKHEAVY: { // retreating overhead: weapon high, body folds forward as the feet slide back
+    wind: { rootY: -0.08, torso: V(-18, 12, 0), hips: V(-8, 6, 0), shR: V(-165, 0, -14), elR: V(-30, 0, 0), shL: V(-150, 0, 16), elL: V(-40, 0, 0), hpR: V(14, 0, 4), knR: V(40, 0, 0), hpL: V(8, 0, -4), knL: V(30, 0, 0) },
+    strike: { rootY: -0.2, rootZ: -0.12, torso: V(46, 0, 0), hips: V(24, 0, 0), shR: V(-50, 0, -6), elR: V(-4, 0, 0), shL: V(-46, 0, 8), hpR: V(48, 0, 4), knR: V(20, 0, 0), hpL: V(22, 0, -4), knL: V(50, 0, 0) },
+  },
+  KICK2: { // roundhouse: spin the hips, whip the leg round
+    wind: { rootY: -0.05, torso: V(6, -50, 0), hips: V(4, -26, 0), hpR: V(-30, 0, 8), knR: V(110, 0, 0), hpL: V(10, 0, -4), knL: V(30, 0, 0), shR: V(-70, 0, -40), shL: V(-70, 0, 40) },
+    strike: { rootZ: 0.1, torso: V(-12, 70, 0), hips: V(-6, 40, 0), hpR: V(-98, 0, 30), knR: V(10, 0, 0), hpL: V(8, 0, -4), knL: V(24, 0, 0), shR: V(-60, 0, -60), shL: V(-60, 0, 60) },
+  },
+});
 const ATTACKS: Record<WeaponKind, Record<string, Atk>> = {  katana: {
     LIGHT1: {
       wind: { torso: V(8, -38, 0), hips: V(6, -12, 0), shR: V(-85, 0, -62), elR: V(-60, 0, 0), shL: V(-40, 0, 25) },
@@ -218,7 +237,7 @@ const DASH_THRUST: Record<WeaponKind, Atk> = {
 };
 const ID_POSES: Record<WeaponKind, Record<string, Atk>> = {
   katana: {
-    LIGHT3: { wind: { torso: V(8, -20, 0), shR: V(-160, 0, -36), elR: V(-30, 0, 0), shL: V(-120, 0, 30) }, strike: { rootZ: 0.2, rootY: -0.1, torso: V(36, 30, 0), hips: V(14, 20, 0), shR: V(-50, 0, 28), elR: V(-6, 0, 0), shL: V(-46, 0, 20), hpR: V(-44, 0, 4), knR: V(44, 0, 0), hpL: V(24, 0, -4) } }, // diagonal downward cut
+    SPRINTHEAVY: { wind: { rootY: -0.22, torso: V(26, -50, 0), hips: V(14, -24, 0), shR: V(-160, 0, -40), elR: V(-30, 0, 0), shL: V(-120, 0, 30), hpR: V(-30, 0, 4), knR: V(70, 0, 0), hpL: V(26, 0, -4), knL: V(60, 0, 0) }, strike: { rootY: -0.34, rootZ: 0.5, torso: V(52, 40, 0), hips: V(26, 22, 0), shR: V(-56, 0, 34), elR: V(-6, 0, 0), shL: V(-50, 0, 26), hpR: V(-78, 0, 4), knR: V(46, 0, 0), hpL: V(40, 0, -4), knL: V(10, 0, 0) } }, // running diagonal cut    LIGHT3: { wind: { torso: V(8, -20, 0), shR: V(-160, 0, -36), elR: V(-30, 0, 0), shL: V(-120, 0, 30) }, strike: { rootZ: 0.2, rootY: -0.1, torso: V(36, 30, 0), hips: V(14, 20, 0), shR: V(-50, 0, 28), elR: V(-6, 0, 0), shL: V(-46, 0, 20), hpR: V(-44, 0, 4), knR: V(44, 0, 0), hpL: V(24, 0, -4) } }, // diagonal downward cut
     COUNTER: { wind: { rootY: -0.24, torso: V(22, -58, 0), hips: V(12, -30, 0), shR: V(-20, 0, -70), elR: V(-30, 0, 0), shL: V(-30, 0, 28), hpR: V(-30, 0, 4), knR: V(70, 0, 0), hpL: V(26, 0, -4), knL: V(60, 0, 0) }, strike: { rootY: -0.06, rootZ: 0.26, torso: V(-8, 70, 0), hips: V(-2, 40, 0), shR: V(-150, 0, 34), elR: V(-8, 0, 0), shL: V(-60, 0, 28), hpR: V(-44, 0, 4), knR: V(30, 0, 0), hpL: V(20, 0, -4), knL: V(16, 0, 0) } }, // reverse rising cut
     DASHSTRIKE: DASH_THRUST.katana, SPRINTSTRIKE: DASH_THRUST.katana,
     SPECIAL_F: { wind: { rootY: -0.2, torso: V(20, -50, 0), hips: V(12, -22, 0), shR: V(-50, 0, -70), elR: V(-30, 0, 0), shL: V(-40, 0, 24), hpR: V(-30, 0, 4), knR: V(60, 0, 0), hpL: V(30, 0, -4), knL: V(50, 0, 0) }, strike: { rootY: -0.3, rootZ: 0.5, torso: V(40, 70, 0), hips: V(22, 40, 0), shR: V(-94, 0, 54), elR: V(-4, 0, 0), shL: V(-24, 0, 36), hpR: V(-76, 0, 4), knR: V(48, 0, 0), hpL: V(36, 0, -4), knL: V(14, 0, 0) } },

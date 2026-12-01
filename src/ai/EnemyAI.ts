@@ -319,6 +319,9 @@ export class EnemyAI {
       case 'backkick': return { id, btn: 'kick', fwd: -1 };
       case 'spinslash': return { id, btn: 'heavy', side: 1 };
       case 'spinkick': return { id, btn: 'kick', side: -1 };
+      case 'backheavy': return { id, btn: 'heavy', fwd: -1 };
+      case 'grab_f': return { id, btn: 'grab', fwd: 1 };
+      case 'grab_b': return { id, btn: 'grab', fwd: -1 };
       case 'special_f': return { id, btn: 'special', fwd: 1 };
       case 'special_b': return { id, btn: 'special', fwd: -1 };
       case 'special_low': return { id, btn: 'special', crouch: true };

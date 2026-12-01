@@ -50,6 +50,7 @@ export const CHARACTERS: CharacterDef[] = [
           dashstrike: { name: 'Step Cut', shape: 'swing', arc: 60 }, rush: { name: 'Overhead Cleave', shape: 'swing', arc: 90 },
           retreatcut: { name: 'Withdrawing Cut', shape: 'swing', arc: 60 }, spinslash: { name: 'Whirling Blade', shape: 'swing', arc: 320 },
           sprintstrike: { name: 'Running Thrust', shape: 'thrust', reachStart: 0.4, damage: 75 },
+          sprintkick: { name: 'Crane Kick' }, sprintheavy: { name: 'Charging Cut', shape: 'swing', arc: 110, damage: 120 }, backheavy: { name: 'Parting Slash', shape: 'swing', arc: 90 }, kick2: { name: 'Crescent Kick' }, grab_f: { name: 'Hip Throw' }, grab_b: { name: 'Sacrifice Throw' },
           special: { shape: 'swing', arc: 50 }, ultimate: { shape: 'swing', arc: 170 },
           special_f: { name: 'Crimson Dash', shape: 'swing', arc: 60, lunge: 3.2, damage: 125 },
           special_b: { name: 'Moonlit Retreat', shape: 'swing', arc: 80 },
@@ -87,6 +88,7 @@ export const CHARACTERS: CharacterDef[] = [
           retreatcut: { name: 'Vanishing Cut', lunge: -0.7, startup: 6 },
           backkick: { name: 'Shadow Kick' }, spinslash: { name: 'Blade Cyclone', arc: 340, startup: 13 }, spinkick: { name: 'Dancing Kick', startup: 10 },
           sprintstrike: { name: 'Blur Strike', lunge: 2.8, startup: 10 },
+          sprintkick: { name: 'Shadow Dive', lunge: 2.8, startup: 11, damage: 80 }, sprintheavy: { name: 'Dual Rush', shape: 'swing', arc: 200, damage: 100, startup: 14 }, backheavy: { name: 'Phantom Drop', startup: 15, damage: 90 }, kick2: { name: 'Whirl Kick', startup: 7 }, grab_f: { name: 'Neck Flip' }, grab_b: { name: 'Vanishing Throw', startup: 8 },
           axekick: { name: 'Falling Heel' },
           special: { startup: 11, lunge: 3.6, damage: 105, recovery: 22, reach: 1.3 },
           special_f: { name: 'Shadow Step', shape: 'swing', arc: 70, lunge: 4.0, hits: 3, damage: 38, active: 6, startup: 11 },  // a three-hit dash
@@ -125,6 +127,7 @@ export const CHARACTERS: CharacterDef[] = [
           retreatcut: { name: 'Jab Away', damage: 45 }, backkick: { name: 'Mule Kick', knockback: 0.5 },
           spinslash: { name: 'Whirlwind', damage: 120, arc: 280 }, spinkick: { name: 'Sweeping Boot', damage: 95 },
           sprintstrike: { name: 'Charging Tackle', lunge: 2.4, damage: 100, knockdown: true },
+          sprintkick: { name: 'Battering Boot', damage: 105, startup: 15 }, sprintheavy: { name: 'Wrecking Charge', damage: 150, lunge: 2.6, startup: 18, guardDamage: 45 }, backheavy: { name: 'Anvil Drop', damage: 130, startup: 19 }, kick2: { name: 'Stomp Kick', damage: 90, startup: 10 }, grab_f: { name: 'Pile Driver', damage: 150 }, grab_b: { name: 'Bear Hug Slam', damage: 125 },
           special: { startup: 22, lunge: 0.9, damage: 190, reach: 1.3, radius: 1.0, recovery: 32, guardDamage: 70 },
           special_f: { name: 'Earthquake Step', lunge: 1.6, damage: 160, radius: 1.1, guardDamage: 50 },
           special_b: { name: 'Iron Recoil', lunge: -0.6, damage: 130, reach: 1.6, radius: 0.9 },
@@ -162,6 +165,7 @@ export const CHARACTERS: CharacterDef[] = [
           retreatcut: { name: 'Retreating Thrust', shape: 'thrust', reachStart: 0.4, lunge: -0.8 },
           spinslash: { name: 'Windmill', arc: 340 }, axekick: { name: 'Pole Drop' },
           sprintstrike: { name: 'Sprinting Pierce', shape: 'thrust', reachStart: 0.5, lunge: 2.6 },
+          sprintkick: { name: 'Pole Vault Kick', reach: 1.6 }, sprintheavy: { name: 'Charging Lance', shape: 'thrust', reachStart: 0.5, reach: 1.9, lunge: 2.8, damage: 110 }, backheavy: { name: 'Retreating Sweep', shape: 'swing', arc: 160, reach: 1.7 }, kick2: { name: 'Hook Kick' }, grab_f: { name: 'Pole Trip Throw' }, grab_b: { name: 'Vault Throw' },
           special: { reach: 2.1, radius: 0.5, lunge: 3.0, damage: 135, shape: 'thrust', reachStart: 0.6 },
           special_f: { name: 'Piercing Rush', shape: 'thrust', reachStart: 0.6, hits: 3, damage: 36, lunge: 3.0, reach: 2.1, active: 6 },  // a three-hit rush
           special_b: { name: 'Retreating Gale', shape: 'thrust', reachStart: 0.6, lunge: -1.5, reach: 2.3 },

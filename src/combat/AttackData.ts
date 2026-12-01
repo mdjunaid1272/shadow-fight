@@ -43,7 +43,7 @@ export const BASE_ATTACKS: Record<string, AttackData> = {
     id: 'kick', button: 'kick', startup: 9, active: 4, recovery: 16,
     damage: 70, hitstun: 24, blockstun: 14, knockback: 0.12, energyGain: 6, lunge: 0.2,
     reach: 1.25, radius: 0.4, height: 0.9, cancelWindow: 8,
-    chain: { heavy: 'heavy' }, knockdown: false, hitstop: 4, clip: 'KICK',
+    chain: { heavy: 'heavy', kick: 'kick2' }, knockdown: false, hitstop: 4, clip: 'KICK',
   }),
   heavy: a({
     id: 'heavy', button: 'heavy', startup: 14, active: 5, recovery: 24,
@@ -158,6 +158,44 @@ export const BASE_ATTACKS: Record<string, AttackData> = {
     chain: {}, knockdown: false, hitstop: 5, clip: 'SPRINTSTRIKE', poseSet: 'LIGHT1',
   }),
 
+  // ------------------------------------------------------------- new in this version
+  sprintkick: a({ // sprint + kick: a flying kick that covers a lot of ground
+    id: 'sprintkick', button: 'kick', startup: 13, active: 4, recovery: 22,
+    damage: 85, hitstun: 26, blockstun: 14, knockback: 0.25, energyGain: 7, lunge: 2.2,
+    reach: 1.35, radius: 0.45, height: 0.95, cancelWindow: 0, guardDamage: 18,
+    chain: {}, knockdown: false, hitstop: 5, clip: 'SPRINTKICK', poseSet: 'SPRINTKICK',
+  }),
+  sprintheavy: a({ // sprint + heavy: a charging blow with its whole body behind it - breaks guards
+    id: 'sprintheavy', button: 'heavy', startup: 16, active: 5, recovery: 28,
+    damage: 115, hitstun: 30, blockstun: 20, knockback: 0.35, energyGain: 9, lunge: 2.4,
+    reach: 1.3, radius: 0.65, height: 1.2, cancelWindow: 0, guardDamage: 32,
+    chain: {}, knockdown: true, hitstop: 8, clip: 'SPRINTHEAVY', poseSet: 'SPRINTHEAVY',
+  }),
+  backheavy: a({ // back + heavy: a retreating overhead smash - hits as you back out of range
+    id: 'backheavy', button: 'heavy', startup: 17, active: 4, recovery: 26,
+    damage: 100, hitstun: 30, blockstun: 18, knockback: 0.3, energyGain: 8, lunge: -0.5,
+    reach: 1.35, radius: 0.55, height: 1.3, cancelWindow: 0, guardDamage: 24,
+    chain: {}, knockdown: true, hitstop: 6, clip: 'BACKHEAVY', poseSet: 'BACKHEAVY',
+  }),
+  kick2: a({ // kick, kick: a quick roundhouse that follows the first kick and can lead into the heavy
+    id: 'kick2', button: 'kick', startup: 8, active: 4, recovery: 18,
+    damage: 75, hitstun: 26, blockstun: 14, knockback: 0.2, energyGain: 6, lunge: 0.25,
+    reach: 1.3, radius: 0.45, height: 1.0, cancelWindow: 8, shape: 'swing', arc: 120,
+    chain: { heavy: 'heavy' }, knockdown: false, hitstop: 5, clip: 'KICK2', poseSet: 'KICK2',
+  }),
+  grab_f: a({ // forward + grab: a shoulder throw - drives the opponent forward and down
+    id: 'grab_f', button: 'grab', startup: 11, active: 3, recovery: 26,
+    damage: 115, hitstun: 0, blockstun: 0, knockback: 0.45, energyGain: 8, lunge: 0.35,
+    reach: 0.9, radius: 0.5, height: 1.0, cancelWindow: 0, grab: true,
+    chain: {}, knockdown: true, hitstop: 6, clip: 'GRAB_F', poseSet: 'GRAB',
+  }),
+  grab_b: a({ // back + grab: a reverse throw - quicker, flings the opponent clear
+    id: 'grab_b', button: 'grab', startup: 10, active: 3, recovery: 24,
+    damage: 95, hitstun: 0, blockstun: 0, knockback: 0.6, energyGain: 8, lunge: -0.15,
+    reach: 0.85, radius: 0.5, height: 1.0, cancelWindow: 0, grab: true,
+    chain: {}, knockdown: true, hitstop: 6, clip: 'GRAB_B', poseSet: 'GRAB',
+  }),
+
   // ------------------------------------------------------------- more air moves (jump + direction + button)
   divekick: a({ // forward + kick in the air: steep dive kick
     id: 'divekick', button: 'kick', startup: 5, active: 7, recovery: 8,
@@ -233,7 +271,7 @@ export function buildAttacks(m: AttackMods): Record<string, AttackData> {
   const out: Record<string, AttackData> = {};
   for (const [id, a] of Object.entries(BASE_ATTACKS)) {
     const isAbility = id === 'special' || id === 'ultimate';
-    const fixed = id === 'grab' || id === 'counter'; // throws and counters keep their own tuning; characters override them explicitly
+    const fixed = id === 'grab' || id === 'grab_f' || id === 'grab_b' || id === 'counter'; // throws and counters keep their own tuning; characters override them explicitly
     out[id] = {
       ...a,
       chain: { ...a.chain },

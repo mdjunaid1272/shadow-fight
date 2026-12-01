@@ -313,11 +313,14 @@ export class Fighter {
       case 'heavy':
         if (counter) return 'counter';
         if (crouch) return 'sweep';
+        if (this.running && has('sprintheavy')) return 'sprintheavy';      // sprinting + heavy: charging blow
+        if (b && has('backheavy')) return 'backheavy';                    // back + heavy: retreating overhead smash
         if (f && has('rush')) return 'rush';                              // forward + heavy: charging blow
         if (s && has('spinslash')) return 'spinslash';                    // sideways + heavy: wide spinning slash (beats circling)
         return 'heavy';
       case 'kick':
         if (crouch) return 'lowkick';
+        if (this.running && has('sprintkick')) return 'sprintkick';        // sprinting + kick: flying kick
         if (f && has('axekick')) return 'axekick';                        // forward + kick: overhead axe kick
         if (b && has('backkick')) return 'backkick';                      // back + kick: retreating push kick
         if (s && has('spinkick')) return 'spinkick';                      // sideways + kick: spinning kick
@@ -331,7 +334,11 @@ export class Fighter {
         const st = this.stats.style; if (!st || st === 'classic') return 'style_none';
         return `${st}_${crouch ? 'd' : f ? 'b' : b ? 'c' : 'a'}`;
       }
-      default: return btn; // ultimate, grab
+      case 'grab':
+        if (f && has('grab_f')) return 'grab_f';                          // forward + grab: shoulder throw
+        if (b && has('grab_b')) return 'grab_b';                          // back + grab: reverse throw
+        return 'grab';
+      default: return btn; // ultimate
     }
   }
 

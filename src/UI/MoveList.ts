@@ -10,7 +10,7 @@ export const MOVE_INPUTS: Record<string, string> = {
   special: 'U', ultimate: 'I',
   // hold a direction while pressing the button
   dashstrike: 'forward + J', rush: 'forward + K', axekick: 'forward + L', retreatcut: 'back + J', backkick: 'back + L',
-  spinslash: 'sideways + K', spinkick: 'sideways + L', sprintstrike: 'sprint + J',
+  spinslash: 'sideways + K', spinkick: 'sideways + L', sprintstrike: 'sprint + J', sprintkick: 'sprint + L', sprintheavy: 'sprint + K', backheavy: 'back + K', kick2: 'L, L', grab_f: 'forward + G', grab_b: 'back + G',
   divekick: 'jump, forward + L', airback: 'jump, back + J', airspin: 'jump, sideways + K',
   special_f: 'forward + U', special_b: 'back + U', special_low: 'C + U',
   iron_a: 'B', iron_b: 'forward + B', iron_c: 'back + B', iron_d: 'C + B',
@@ -21,17 +21,17 @@ export const MOVE_INPUTS: Record<string, string> = {
   knee: 'J, J > L', hammerfist: 'J > K', whirl: 'J, J, J > K', polekick: 'J, J > L',
 };
 const SECTIONS: Array<[string, string[]]> = [
-  ['BASIC', ['light1', 'light2', 'light3', 'light4', 'kick', 'heavy']],
-  ['DIRECTION MOVES (hold a direction + button)', ['dashstrike', 'rush', 'axekick', 'retreatcut', 'backkick', 'spinslash', 'spinkick', 'sprintstrike']],
+  ['BASIC', ['light1', 'light2', 'light3', 'light4', 'kick', 'kick2', 'heavy']],
+  ['DIRECTION MOVES (hold a direction + button)', ['dashstrike', 'rush', 'axekick', 'retreatcut', 'backkick', 'spinslash', 'spinkick', 'sprintstrike', 'sprintkick', 'sprintheavy', 'backheavy']],
   ['CROUCHING (hold C)', ['lowkick', 'sweep', 'launcher']],
   ['CHAIN FINISHERS', ['tsubame', 'risingslash', 'flipkick', 'trip', 'knee', 'hammerfist', 'polekick', 'whirl']],
-  ['THROW & COUNTER', ['grab', 'counter']],
+  ['THROW & COUNTER', ['grab', 'grab_f', 'grab_b', 'counter']],
   ['AIR MOVES', ['airlight', 'airheavy', 'airkick', 'divekick', 'airback', 'airspin']],
   ['SHADOW ARTS (cost energy)', ['special', 'special_f', 'special_b', 'special_low', 'ultimate']],
   ['STYLE MOVES (B / STYLE, cost energy)', ['iron_a', 'iron_b', 'iron_c', 'iron_d', 'wind_a', 'wind_b', 'wind_c', 'wind_d', 'shadow_a', 'shadow_b', 'shadow_c', 'shadow_d']],
 ];
 const MOVE_NAMES: Record<string, string> = {
-  dashstrike: 'Dash Strike', rush: 'Rush', axekick: 'Axe Kick', retreatcut: 'Retreat Cut', backkick: 'Back Kick', spinslash: 'Spin Slash', spinkick: 'Spin Kick', sprintstrike: 'Sprint Strike',
+  dashstrike: 'Dash Strike', rush: 'Rush', axekick: 'Axe Kick', retreatcut: 'Retreat Cut', backkick: 'Back Kick', spinslash: 'Spin Slash', spinkick: 'Spin Kick', sprintstrike: 'Sprint Strike', sprintkick: 'Sprint Kick', sprintheavy: 'Sprint Heavy', backheavy: 'Retreat Smash', kick2: 'Roundhouse', grab_f: 'Shoulder Throw', grab_b: 'Reverse Throw',
   divekick: 'Dive Kick', airback: 'Air Retreat', airspin: 'Air Spin', special_f: 'Special (fwd)', special_b: 'Special (back)', special_low: 'Special (low)',
   risingslash: 'Rising Slash', tsubame: 'Swallow Cut', flipkick: 'Flip Kick', trip: 'Trip', knee: 'Knee', hammerfist: 'Hammer Fist', whirl: 'Whirl', polekick: 'Vault Kick',
   light1: 'Light 1', light2: 'Light 2', light3: 'Light 3', light4: 'Light 4', kick: 'Kick', heavy: 'Heavy', lowkick: 'Low Kick', sweep: 'Sweep',

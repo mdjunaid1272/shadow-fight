@@ -786,6 +786,8 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
     dashstrike: { btn: 'light', fwd: 1 }, rush: { btn: 'heavy', fwd: 1 }, axekick: { btn: 'kick', fwd: 1 },
     retreatcut: { btn: 'light', fwd: -1 }, backkick: { btn: 'kick', fwd: -1 }, spinslash: { btn: 'heavy', side: 1 }, spinkick: { btn: 'kick', side: 1 },
     sprintstrike: { btn: 'light', fwd: 1, run: true },
+    sprintkick: { btn: 'kick', fwd: 1, run: true }, sprintheavy: { btn: 'heavy', fwd: 1, run: true }, backheavy: { btn: 'heavy', fwd: -1 },
+    grab_f: { btn: 'grab', fwd: 1 }, grab_b: { btn: 'grab', fwd: -1 },
     special: { btn: 'special' }, special_f: { btn: 'special', fwd: 1 }, special_b: { btn: 'special', fwd: -1 }, special_low: { btn: 'special', crouch: true }, ultimate: { btn: 'ultimate' },
     airlight: { btn: 'light', air: true }, airheavy: { btn: 'heavy', air: true }, airkick: { btn: 'kick', air: true },
     divekick: { btn: 'kick', fwd: 1, air: true }, airback: { btn: 'light', fwd: -1, air: true }, airspin: { btn: 'heavy', side: 1, air: true },

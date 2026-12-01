@@ -4,9 +4,8 @@ import type { AttackData } from '../combat/types';
 import { registerClips } from './ProceduralClips';
 import type { GltfAvatar } from './GltfAvatar';
 import { Fighter } from '../combat/Fighter';
-import type { CharacterDef, Palette, WeaponKind } from './CharacterData';
-
-const std = (color: number, rough = 0.7, metal = 0.05) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+import type { CharacterDef } from './CharacterData';
+import { buildFighterBody } from './FighterBody';
 
 /**
  * Temporary articulated stylized warrior (procedural, no cubes as limbs).
@@ -35,7 +34,7 @@ export class FighterModel {
   /** @param glowBoost cosmetic weapon-tier multiplier for the weapon's emissive glow. */
   constructor(def: CharacterDef, scene: THREE.Scene, private glowBoost = 1) {
     const attacks: Record<string, AttackData> = def.stats.attacks;
-    this.build(def.palette, def.weapon);
+    this.build(def);
     this.tilt.scale.setScalar(def.scale);
     registerClips(this.anim, def);
     this.trail = new WeaponTrail(scene, def.palette.glow);
@@ -43,122 +42,13 @@ export class FighterModel {
     scene.add(this.root);
   }
 
-  private mat(color: number, rough = 0.7, metal = 0.05): THREE.MeshStandardMaterial {
-    const m = std(color, rough, metal); this.disposables.push(m); return m;
-  }
-
-  private mesh(geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, y = 0, x = 0, z = 0): THREE.Mesh {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z); m.castShadow = true;
-    this.disposables.push(geo);
-    parent.add(m); return m;
-  }
-
-  private pivot(parent: THREE.Object3D, x: number, y: number, z: number): THREE.Group {
-    const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g;
-  }
-
-  /** Capsule hanging down from its pivot. */
-  private limb(parent: THREE.Object3D, len: number, r: number, mat: THREE.Material): void {
-    this.mesh(new THREE.CapsuleGeometry(r, len - r * 2, 6, 12), mat, parent, -len / 2);
-  }
-
-  private build(p: Palette, weapon: WeaponKind): void {
-    const skin = this.mat(p.skin, 0.6), cloth = this.mat(p.cloth, 0.85), dark = this.mat(p.clothDark, 0.9);
-    const accent = this.mat(p.accent, 0.5), hair = this.mat(p.hair, 0.8);
-    const metal = this.mat(p.metal, 0.25, 0.9);
-    const glow = new THREE.MeshStandardMaterial({ color: p.glow, emissive: p.glow, emissiveIntensity: 1.6 * this.glowBoost });
-    this.disposables.push(glow);
-
-    const hips = this.pivot(this.tilt, 0, 0.97, 0); this.joints.hips = hips;
-    this.mesh(new THREE.CapsuleGeometry(0.17, 0.08, 6, 12), dark, hips).rotation.z = Math.PI / 2;
-    const sash = this.mesh(new THREE.TorusGeometry(0.19, 0.04, 8, 20), accent, hips, 0.1);
-    sash.rotation.x = Math.PI / 2; sash.scale.set(1, 0.85, 1);
-    // sash tails
-    for (const s of [-1, 1]) { const t = this.mesh(new THREE.CapsuleGeometry(0.03, 0.3, 4, 8), accent, hips, -0.12, 0.1 * s, -0.18); t.rotation.x = 0.2; }
-
-    // legs (hakama-style wide trousers)
-    for (const side of [-1, 1] as const) {
-      const hp = this.pivot(hips, 0.12 * side, -0.02, 0); this.joints[side < 0 ? 'hpR' : 'hpL'] = hp;
-      this.limb(hp, 0.46, 0.11, dark);
-      const kn = this.pivot(hp, 0, -0.46, 0); this.joints[side < 0 ? 'knR' : 'knL'] = kn;
-      this.limb(kn, 0.46, 0.095, cloth);
-      this.mesh(new THREE.CapsuleGeometry(0.06, 0.12, 4, 8), dark, kn, -0.46, 0, 0.07).rotation.x = Math.PI / 2;
-    }
-
-    // torso
-    const torso = this.pivot(hips, 0, 0.05, 0); this.joints.torso = torso;
-    this.mesh(new THREE.CapsuleGeometry(0.2, 0.3, 8, 14), cloth, torso, 0.3).scale.set(1, 1, 0.75);
-    const chestWrap = this.mesh(new THREE.TorusGeometry(0.2, 0.03, 8, 20), accent, torso, 0.32);
-    chestWrap.rotation.set(Math.PI / 2, 0, 0.5); chestWrap.scale.set(1, 0.8, 1);
-    const collar = this.mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 16, Math.PI), dark, torso, 0.56);
-    collar.rotation.set(0, 0, Math.PI);
-
-    // arms
-    for (const side of [-1, 1] as const) {
-      const sh = this.pivot(torso, 0.27 * side, 0.52, 0); this.joints[side < 0 ? 'shR' : 'shL'] = sh;
-      this.mesh(new THREE.SphereGeometry(0.11, 12, 8), dark, sh).scale.set(1.2, 0.8, 1.1);
-      this.limb(sh, 0.3, 0.07, cloth);
-      const el = this.pivot(sh, 0, -0.3, 0); this.joints[side < 0 ? 'elR' : 'elL'] = el;
-      this.limb(el, 0.3, 0.06, skin);
-      this.mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), dark, el, -0.2); // bracer
-      const hand = this.mesh(new THREE.SphereGeometry(0.065, 10, 8), skin, el, -0.32);
-      this.buildWeapon(weapon, side, hand, { metal, accent, glow, dark });
-    }
-
-    // head
-    const head = this.pivot(torso, 0, 0.62, 0); this.joints.head = head;
-    this.mesh(new THREE.SphereGeometry(0.13, 16, 14), skin, head, 0.13).scale.set(0.95, 1.05, 1);
-    this.mesh(new THREE.SphereGeometry(0.14, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, head, 0.16, 0, -0.015);
-    const tail = this.mesh(new THREE.CapsuleGeometry(0.045, 0.28, 4, 8), hair, head, 0.12, 0, -0.18); tail.rotation.x = -0.5;
-    const band = this.mesh(new THREE.TorusGeometry(0.135, 0.022, 6, 20), accent, head, 0.2); band.rotation.x = Math.PI / 2;
-    // lower-face mask
-    this.mesh(new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.3), dark, head, 0.13, 0, 0.005);
-    for (const s of [-1, 1]) this.mesh(new THREE.SphereGeometry(0.02, 6, 6), glow, head, 0.15, 0.05 * s, 0.12);
-
+  /** Build the procedural body (see FighterBody.ts): same 11 animation joints for every character, dressed per character. */
+  private build(def: CharacterDef): void {
+    const out = buildFighterBody(this.tilt, { id: def.id, palette: def.palette, weapon: def.weapon, glowBoost: this.glowBoost, setTrail: (g, base, tip) => this.setTrail(g, base, tip) });
+    Object.assign(this.joints, out.joints);
+    this.disposables.push(...out.disposables);
     for (const j of JOINTS) if (!this.joints[j]) throw new Error(`rig missing joint ${j}`);
   }
-
-  /** Attach the character's weapon. Right hand (side < 0) drives the trail anchor points. */
-  private buildWeapon(kind: WeaponKind, side: number, hand: THREE.Object3D, m: { metal: THREE.Material; accent: THREE.Material; glow: THREE.Material; dark: THREE.Material }): void {
-    const right = side < 0;
-    const g = new THREE.Group(); hand.add(g);
-    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, rx = 0): THREE.Mesh => {
-      const mesh = new THREE.Mesh(geo, mat); mesh.position.set(x, y, z); mesh.rotation.x = rx; mesh.castShadow = true;
-      g.add(mesh); this.disposables.push(geo); return mesh;
-    };
-    const R = Math.PI / 2;
-    if (kind === 'katana') {
-      if (!right) return;
-      part(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 8), m.dark, 0, 0, 0.02, R);
-      part(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 12), m.accent, 0, 0, 0.18, R);
-      part(new THREE.BoxGeometry(0.012, 0.045, 0.85), m.metal, 0, 0, 0.6);
-      part(new THREE.BoxGeometry(0.006, 0.008, 0.83), m.glow, 0, -0.022, 0.6);
-      this.setTrail(g, 0.25, 1.02);
-    } else if (kind === 'daggers') {
-      part(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), m.dark, 0, 0, 0, R);
-      part(new THREE.CylinderGeometry(0.04, 0.04, 0.01, 10), m.accent, 0, 0, 0.09, R);
-      part(new THREE.BoxGeometry(0.01, 0.04, 0.38), m.metal, 0, 0, 0.29);
-      part(new THREE.BoxGeometry(0.005, 0.008, 0.36), m.glow, 0, -0.02, 0.29);
-      if (right) this.setTrail(g, 0.12, 0.48);
-    } else if (kind === 'gauntlets') {
-      part(new THREE.SphereGeometry(0.135, 14, 10), m.metal, 0, 0, 0.04).scale.set(1, 1, 1.1);
-      part(new THREE.CylinderGeometry(0.105, 0.12, 0.2, 12), m.metal, 0, 0.17, 0, 0);
-      part(new THREE.TorusGeometry(0.11, 0.02, 6, 16), m.glow, 0, 0.1, 0, R);
-      part(new THREE.BoxGeometry(0.06, 0.06, 0.05), m.accent, 0, 0, 0.17);
-      if (right) this.setTrail(g, 0.0, 0.3);
-    } else {
-      if (!right) return;
-      // spear: shaft along +z, gripped a third from the butt
-      part(new THREE.CylinderGeometry(0.02, 0.02, 1.9, 8), m.dark, 0, 0, 0.6, R);
-      part(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), m.accent, 0, 0, 1.4, R);
-      part(new THREE.ConeGeometry(0.05, 0.38, 6), m.metal, 0, 0, 1.72, R);
-      part(new THREE.ConeGeometry(0.02, 0.3, 4), m.glow, 0, 0, 1.7, R).scale.set(1.6, 1, 1);
-      part(new THREE.CapsuleGeometry(0.03, 0.2, 4, 8), m.accent, 0, -0.1, 1.38, 0);
-      this.setTrail(g, 1.5, 1.95);
-    }
-  }
-
   private setTrail(g: THREE.Object3D, base: number, tip: number): void {
     this.bladeBase.position.z = base; this.bladeTip.position.z = tip;
     g.add(this.bladeBase, this.bladeTip);

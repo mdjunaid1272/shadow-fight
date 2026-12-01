@@ -6,7 +6,7 @@ import { LayeredAnimator, type LayerPlan } from './AnimationLayers';
 import type { GltfAvatar } from './GltfAvatar';
 import { Fighter } from '../combat/Fighter';
 import type { CharacterDef } from './CharacterData';
-import { buildFighterBody } from './FighterBody';
+import { buildFighterBody, type Swayer } from './FighterBody';
 
 /**
  * Temporary articulated stylized warrior (procedural, no cubes as limbs).
@@ -28,6 +28,9 @@ export class FighterModel {
   /** Base / upper-body / lower-body layers over the pose controller (see AnimationLayers.ts). */
   readonly layers = new LayeredAnimator(this.anim);
   private lastPos = { x: NaN, z: NaN };
+  private sway: Swayer[] = [];
+  private swayT = 0;
+  private swaySpeed = 0;
   /** Character-select showcase: play the relaxed SHOWCASE idle instead of the combat guard stance. */
   showcase = false;
   private showT = 0;
@@ -53,7 +56,7 @@ export class FighterModel {
   private build(def: CharacterDef): void {
     const out = buildFighterBody(this.tilt, { id: def.id, palette: def.palette, weapon: def.weapon, glowBoost: this.glowBoost, setTrail: (g, base, tip) => this.setTrail(g, base, tip) });
     Object.assign(this.joints, out.joints);
-    this.disposables.push(...out.disposables);
+    this.disposables.push(...out.disposables); this.sway = out.sway;
     for (const j of JOINTS) if (!this.joints[j]) throw new Error(`rig missing joint ${j}`);
   }
   private setTrail(g: THREE.Object3D, base: number, tip: number): void {
@@ -103,6 +106,7 @@ export class FighterModel {
       if (Math.hypot(dx, dz) / dt > 0.6) move = dx * f.fx + dz * f.fz >= 0 ? 1 : -1;
     }
     this.lastPos.x = f.x; this.lastPos.z = f.z;
+    this.animateSway(frozen ? 0 : dt, move);
     this.root.position.set(f.x, f.y, f.z);
     this.root.rotation.y = Math.atan2(f.fx, f.fz);
     let clip = FighterModel.clipFor(f);
@@ -131,6 +135,18 @@ export class FighterModel {
       this.joints.torso.scale.set(1 + 0.045 * b, 1 + 0.018 * b, 1 + 0.07 * b);
     }
     this.trail.update(this.bladeBase, this.bladeTip, f.state === 'attack' && f.attackPhase !== 'recovery' && f.attackFrame > (f.attack?.startup ?? 0) * 0.5);
+  }
+
+  /** Sway the scarf tails and ponytail: idle flutter, streaming back while moving, flung by quick moves. */
+  private animateSway(dt: number, move: number): void {
+    if (!this.sway.length) return;
+    this.swayT += dt;
+    this.swaySpeed += (Math.abs(move) - this.swaySpeed) * Math.min(1, dt * 6);
+    for (const s of this.sway) {
+      const flutter = Math.sin(this.swayT * s.freq * 2.4 + s.phase) * s.amp;
+      s.g.rotation.x = flutter * (1 + this.swaySpeed * 1.4) + this.swaySpeed * s.lean * 0.5;
+      s.g.rotation.z = Math.cos(this.swayT * s.freq * 1.7 + s.phase) * s.amp * 0.5;
+    }
   }
 
   private apply(p: Pose): void {

@@ -90,6 +90,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); o
 .stats { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 36px; margin: 18px auto 26px; font-size: clamp(14px, 2.4vw, 22px); }
 .stats div b { display: block; font-size: 1.9em; font-weight: 400; color: var(--amber); }
 .stats div { color: #aeb6cf; }
+.portrait { float: right; margin: 0 0 8px 10px; border: 2px solid #3b4a78; border-right: 3px solid var(--crimson); box-shadow: 0 4px 16px rgba(0,0,0,.5); background-color: rgba(8,12,24,.55); }
 .controls-card { font-family: system-ui, sans-serif; font-size: 13px; color: #b7bfd8; letter-spacing: 0; margin-top: 4px; line-height: 1.7; }
 .controls-card b { color: var(--amber); font-family: var(--display); letter-spacing: .06em; font-size: 15px; }
 .fps { position: absolute; right: 8px; bottom: 6px; font: 11px monospace; color: #7f89a8; }
@@ -212,8 +213,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); o
 .setup .btnrow { justify-content: flex-start; margin-bottom: 10px; gap: 6px; }
 .setup .btn { font-size: 14px; padding: 5px 12px; }
 .screen.home .navs { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; margin: 6px 0 0; z-index: 1; animation: homein .6s 1.1s both; }
-.screen.home .controls-card { grid-column: 1 / -1; grid-row: 3; z-index: 1; opacity: .75; margin-top: 4px; line-height: 1.3; }
-.has-touch .screen.home .controls-card { display: none; }
+.screen.home .portrait { float: right; margin: 0 0 8px 10px; border: 2px solid #3b4a78; border-right: 3px solid var(--crimson); box-shadow: 0 4px 16px rgba(0,0,0,.5); background-color: rgba(8,12,24,.55); }
+.controls-card { grid-column: 1 / -1; grid-row: 3; z-index: 1; opacity: .75; margin-top: 4px; line-height: 1.3; }
+.has-touch .screen.home .portrait { float: right; margin: 0 0 8px 10px; border: 2px solid #3b4a78; border-right: 3px solid var(--crimson); box-shadow: 0 4px 16px rgba(0,0,0,.5); background-color: rgba(8,12,24,.55); }
+.controls-card { display: none; }
 @media (max-width: 760px), (max-height: 460px) {
   .screen.home { grid-template-columns: 1fr 1fr; padding-left: max(14px, env(safe-area-inset-left)); gap: 0 10px; }
   .home-left .eyebrow, .home-left .tag { display: none; }

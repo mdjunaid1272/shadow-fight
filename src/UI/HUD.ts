@@ -206,7 +206,9 @@ export class HUD {
       current = id; const c = chars.find((x) => x.id === id)!;
       const lock = cb.lockReason?.(id) ?? null;
       list.querySelectorAll('.card').forEach((n) => n.classList.toggle('sel', (n as HTMLElement).dataset.id === id));
-      detail.innerHTML = `<h2>${c.name}</h2><div class="sub">${c.style}${cb.levelOf ? ` &middot; LV ${cb.levelOf(id)}` : ''}</div><p>${c.blurb}</p>
+      const pt = c.portrait, ps = pt ? 110 / pt.crop[2] : 1; // show a crop of the character art, 110px wide
+      const art = pt ? `<div class="portrait" style="width:110px;height:${Math.round(pt.crop[3] * ps)}px;background-image:url(${pt.src});background-position:-${pt.crop[0] * ps}px -${pt.crop[1] * ps}px;background-size:${pt.sheet[0] * ps}px ${pt.sheet[1] * ps}px;background-repeat:no-repeat"></div>` : '';
+      detail.innerHTML = `${art}<h2>${c.name}</h2><div class="sub">${c.style}${cb.levelOf ? ` &middot; LV ${cb.levelOf(id)}` : ''}</div><p>${c.blurb}</p>
         <div class="wp"><small>WEAPON</small> ${c.weaponName}</div>
         <div class="wp"><small>SPECIAL</small> ${c.abilities[0]}</div><div class="wp"><small>ULTIMATE</small> ${c.abilities[1]}</div>
         <div class="stats-bars">${bar('POWER', c.ratings.power)}${bar('SPEED', c.ratings.speed)}${bar('RANGE', c.ratings.range)}${bar('DEFENSE', c.ratings.defense)}</div>

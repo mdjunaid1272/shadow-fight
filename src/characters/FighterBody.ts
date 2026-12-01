@@ -14,7 +14,9 @@ import type { Palette, WeaponKind } from './CharacterData';
 type JointMap = Record<Joint, THREE.Object3D>;
 type Disposable = { dispose(): void };
 export interface BodyOpts { id: string; palette: Palette; weapon: WeaponKind; glowBoost: number; setTrail: (g: THREE.Object3D, base: number, tip: number) => void }
-export interface BodyOut { joints: JointMap; disposables: Disposable[] }
+/** A cloth / hair piece the model sways every frame (scarf tail, ponytail). Chained pivots lag behind each other for a flowing look. */
+export interface Swayer { g: THREE.Object3D; amp: number; freq: number; phase: number; lean: number }
+export interface BodyOut { joints: JointMap; disposables: Disposable[]; sway: Swayer[] }
 
 interface Spec { sh: number; chest: number; waist: number; hip: number; arm: number; leg: number; head: number }
 const SPECS: Record<string, Spec> = {
@@ -59,6 +61,7 @@ const brushed = () => canvasTex('brushed', 64, (g, s) => { g.fillStyle = '#80808
 /** Collects geometry per (joint, material) with a transform baked in, then merges each group into one mesh. */
 class Batch {
   private map = new Map<THREE.Object3D, Map<THREE.Material, THREE.BufferGeometry[]>>();
+  readonly sway: Swayer[] = [];
   constructor(private disposables: Disposable[]) {}
   add(joint: THREE.Object3D, mat: THREE.Material, geo: THREE.BufferGeometry, o: { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; sx?: number; sy?: number; sz?: number } = {}): void {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(o.x ?? 0, o.y ?? 0, o.z ?? 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0)), new THREE.Vector3(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
@@ -73,6 +76,8 @@ class Batch {
   pair(joint: THREE.Object3D, mat: THREE.Material, make: () => THREE.BufferGeometry, o: { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; sx?: number; sy?: number; sz?: number } = {}): void {
     for (const s of [-1, 1]) this.add(joint, mat, make(), { ...o, x: (o.x ?? 0) * s, ry: (o.ry ?? 0) * s, rz: (o.rz ?? 0) * s });
   }
+  /** Take ownership of a material so it is disposed with the body. */
+  own<T extends THREE.Material>(mat: T): T { this.disposables.push(mat); return mat; }
   build(): void {
     for (const [joint, byMat] of this.map) for (const [mat, list] of byMat) {
       const merged = list.length === 1 ? list[0] : mergeGeometries(list, false);
@@ -84,7 +89,7 @@ class Batch {
   }
 }
 
-interface Mats { skin: THREE.Material; cloth: THREE.Material; dark: THREE.Material; accent: THREE.Material; hair: THREE.Material; metal: THREE.Material; leather: THREE.Material; glow: THREE.Material; eyeW: THREE.Material; iris: THREE.Material; lip: THREE.Material }
+interface Mats { skin: THREE.Material; cloth: THREE.Material; dark: THREE.Material; accent: THREE.Material; hair: THREE.Material; metal: THREE.Material; leather: THREE.Material; glow: THREE.Material; eyeW: THREE.Material; iris: THREE.Material; lip: THREE.Material; gold: THREE.Material; red: THREE.Material }
 function makeMats(p: Palette, boost: number, disposables: Disposable[]): Mats {
   const std = (color: number, rough: number, metal = 0.05, bump?: THREE.Texture | null, bs = 0.5): THREE.MeshStandardMaterial => {
     const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }); if (bump) { m.bumpMap = bump; m.bumpScale = bs; } disposables.push(m); return m;
@@ -94,6 +99,7 @@ function makeMats(p: Palette, boost: number, disposables: Disposable[]): Mats {
   return {
     skin: std(p.skin, 0.55), cloth: std(p.cloth, 0.88, 0.02, weave(), 0.6), dark: std(p.clothDark, 0.9, 0.02, weave(), 0.6), accent: std(p.accent, 0.55, 0.05, weave(), 0.3),
     hair: std(p.hair, 0.65), metal: std(p.metal, 0.28, 0.9, brushed(), 0.4), leather: std(lighten(p.clothDark, 0.12), 0.8, 0.02, grain(), 0.7), glow,
+    gold: std(0xd9a441, 0.32, 0.85), red: std(0xb3202e, 0.85, 0.02, weave(), 0.5),
     eyeW: std(0xf2efe8, 0.4), iris: std(0x1a1210, 0.3), lip: std(new THREE.Color(p.skin).multiplyScalar(0.78).getHex(), 0.6),
   };
 }
@@ -129,7 +135,7 @@ export function buildFighterBody(tilt: THREE.Group, o: BodyOpts): BodyOut {
   dress(b, m, sp, hips, torso, head, legs, arms);
   weapons(b, m, o, arms);
   b.build();
-  return { joints: J, disposables };
+  return { joints: J, disposables, sway: b.sway };
 }
 
 type Legs = Array<{ hp: THREE.Group; kn: THREE.Group; side: number }>;
@@ -188,51 +194,100 @@ function shoulderCaps(b: Batch, mat: THREE.Material, sp: Spec, arms: Arms, k = 1
   for (const { sh } of arms) { const cap = new THREE.SphereGeometry(1, 14, 8, 0, PI * 2, 0, HALF * 1.25); cap.scale(sp.arm * k, sp.arm * k * 0.9, sp.arm * k); b.add(sh, mat, cap, { y: 0.01 }); }
 }
 
-// ------------------------------------------------------------------ RONIN: indigo kimono, wide hakama, red obi, sode pauldron, kote bracer, topknot, scar
+// ------------------------------------------------------------------ RONIN (from the "Armored Ronin with Golden Dragon Details" art):
+// charcoal short-sleeved kimono, crossed red chest sash, red scarf, big gold-edged pauldrons, black-gold bracers,
+// braided red obi with tassels, dragon-embroidered hakama panels (textured from the art), baggy trousers into tall gold-banded boots,
+// a high ponytail with a flowing tail, stubble, a katana at the hip. Scarf tails and ponytail sway (see FighterModel.animateSway).
+const RONIN_DECALS = ['panel_a', 'panel_b'];
+const decalCache = new Map<string, THREE.Texture | null>();
+function decalTex(name: string): THREE.Texture | null {
+  if (typeof document === 'undefined') return null; // headless tests have no images
+  if (decalCache.has(name)) return decalCache.get(name)!;
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const t = new THREE.TextureLoader().load(`${base}assets/ronin/${name}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  decalCache.set(name, t); return t;
+}
 function dressRonin(b: Batch, m: Mats, sp: Spec, hips: THREE.Object3D, torso: THREE.Object3D, head: THREE.Object3D, legs: Legs, arms: Arms): void {
   const gap = 1.15;
   const body: Array<[number, number]> = [[sp.waist * 1.12, 0.0], [sp.waist * 1.16, 0.08], [sp.chest * 1.0, 0.22], [sp.chest * 1.07, 0.36], [sp.chest * 1.05, 0.47], [sp.chest * 0.76, 0.56], [0.085, 0.605]];
-  b.add(torso, m.cloth, lathe(body, 20, HALF + gap / 2, PI * 2 - gap), { sz: 0.78 });                    // kimono with an open V at the chest
-  b.pair(torso, m.accent, () => rbox(0.022, 0.2, 0.012, 0.004), { x: 0.055, y: 0.5, z: sp.chest * 0.8, rz: 0.32 });  // collar trim
-  pelvisCover(b, m.dark, sp, hips, 1.3); shoulderCaps(b, m.cloth, sp, arms, 1.75);
-  // obi sash, knot and tails
-  const obi = new THREE.TorusGeometry(sp.waist * 1.2, 0.04, 8, 24); obi.rotateX(HALF);
-  b.add(hips, m.accent, obi, { y: 0.1, sz: 0.82 });
-  b.add(hips, m.accent, rbox(0.1, 0.09, 0.05, 0.015), { y: 0.1, z: sp.waist * 0.98 });
-  for (const s of [-1, 1]) b.add(hips, m.accent, rbox(0.055, 0.34, 0.012, 0.004), { x: 0.05 * s, y: -0.1, z: sp.waist * 0.95 + 0.02, rz: 0.12 * s, rx: -0.12 });
-  // hakama: wide pleated trousers
+  b.add(torso, m.cloth, lathe(body, 20, HALF + gap / 2, PI * 2 - gap), { sz: 0.78 });                     // kimono with an open V at the chest
+  pelvisCover(b, m.dark, sp, hips, 1.3);
+  // crossed red chest sash (two diagonal bands) with gold trim along the V
+  for (const s of [-1, 1]) {
+    b.add(torso, m.red, rbox(0.06, 0.52, 0.014, 0.004), { x: 0.0, y: 0.34, z: sp.chest * 0.82 + 0.012, rz: 0.62 * s });
+    b.add(torso, m.gold, rbox(0.008, 0.5, 0.012, 0.002), { x: 0.036 * s, y: 0.36, z: sp.chest * 0.82 + 0.02, rz: 0.62 * s });
+  }
+  // red scarf: a thick cowl around the neck plus two tails that sway
+  const cowl = new THREE.TorusGeometry(0.115, 0.046, 10, 24); cowl.rotateX(HALF);
+  b.add(torso, m.red, cowl, { y: 0.58, z: 0.0, sz: 0.92 });
+  b.add(torso, m.red, new THREE.SphereGeometry(0.06, 10, 8), { x: 0.07, y: 0.55, z: sp.chest * 0.62, sy: 0.8 });
+  // belt: dark band with gold edges, then the braided red obi with a knot and two tassels
+  const belt = new THREE.TorusGeometry(sp.waist * 1.2, 0.034, 8, 26); belt.rotateX(HALF);
+  b.add(hips, m.dark, belt, { y: 0.15, sz: 0.82 });
+  const edge = new THREE.TorusGeometry(sp.waist * 1.2, 0.007, 6, 26); edge.rotateX(HALF);
+  b.add(hips, m.gold, edge, { y: 0.19, sz: 0.82 }); b.add(hips, m.gold, edge.clone(), { y: 0.11, sz: 0.82 });
+  const obi = new THREE.TorusGeometry(sp.waist * 1.22, 0.05, 8, 26); obi.rotateX(HALF);
+  b.add(hips, m.red, obi, { y: 0.04, sz: 0.82 });
+  b.add(hips, m.red, new THREE.SphereGeometry(0.07, 10, 8), { x: 0.03, y: 0.05, z: sp.waist * 1.0 + 0.04, sy: 0.9 });
+  for (const s of [-1, 1]) {
+    b.add(hips, m.red, rbox(0.05, 0.3, 0.02, 0.008), { x: 0.05 + 0.03 * s, y: -0.14, z: sp.waist * 0.98 + 0.05, rz: 0.1 * s });
+    b.add(hips, m.gold, new THREE.SphereGeometry(0.022, 6, 6), { x: 0.05 + 0.03 * s + 0.01 * s, y: -0.3, z: sp.waist * 0.98 + 0.05 });
+  }
+  // embroidered hakama front panels, textured from the art
+  const ta = decalTex(RONIN_DECALS[0]), tb = decalTex(RONIN_DECALS[1]);
+  const mk = (t: THREE.Texture | null): THREE.Material => b.own(new THREE.MeshStandardMaterial({ color: t ? 0xffffff : 0x2a2c37, map: t ?? undefined, emissive: t ? 0xffffff : 0x000000, emissiveMap: t ?? undefined, emissiveIntensity: 0.35, roughness: 0.8, side: THREE.DoubleSide }));
+  const mA = mk(ta), mB = mk(tb);
+  b.add(hips, mA, new THREE.PlaneGeometry(0.2, 0.42), { x: -0.095, y: -0.22, z: sp.hip * 1.3 * 0.8 + 0.035, rz: 0.04 });
+  b.add(hips, mB, new THREE.PlaneGeometry(0.15, 0.42), { x: 0.115, y: -0.22, z: sp.hip * 1.3 * 0.8 + 0.035, rz: -0.04 });
+  b.add(hips, m.red, rbox(0.03, 0.44, 0.012, 0.004), { x: 0.225, y: -0.24, z: sp.hip * 0.9, rz: -0.18 });       // red under-layer showing at the sides
+  b.add(hips, m.red, rbox(0.03, 0.44, 0.012, 0.004), { x: -0.225, y: -0.24, z: sp.hip * 0.9, rz: 0.18 });
+  // baggy trousers gathered into tall gold-banded boots
   for (const { hp, kn } of legs) {
     b.add(hp, m.dark, limb(0.46, sp.leg * 1.5, sp.leg * 1.45, 0.04, 0.4, 16));
-    b.add(kn, m.dark, limb(0.4, sp.leg * 1.45, sp.leg * 1.75, 0.0, 0.5, 16));
-    b.add(kn, m.cloth, limb(0.07, sp.leg * 0.85, sp.leg * 0.8, 0, 0.5), { y: -0.38 });                  // tabi cuff
-    b.add(kn, m.dark, rbox(sp.leg * 1.5, 0.045, sp.leg * 3.1, 0.02), { y: -0.485, z: 0.07 });            // sandal sole
-    b.add(kn, m.cloth, ell(sp.leg * 0.62, 0.035, sp.leg * 1.6), { y: -0.455, z: 0.075 });                // tabi
+    b.add(kn, m.dark, limb(0.24, sp.leg * 1.45, sp.leg * 1.7, 0.0, 0.5, 16), { y: 0 });
+    b.add(kn, m.dark, ell(sp.leg * 1.7, 0.07, sp.leg * 1.7), { y: -0.24 });                               // the puffed gather above the boot
+    b.add(kn, m.dark, limb(0.26, sp.leg * 1.25, sp.leg * 1.1, 0.0, 0.5, 14), { y: -0.2 });             // boot shaft
+    b.add(kn, m.gold, limb(0.02, sp.leg * 1.3, sp.leg * 1.3, 0, 0.5), { y: -0.22 });                      // gold bands
+    b.add(kn, m.gold, limb(0.02, sp.leg * 1.2, sp.leg * 1.2, 0, 0.5), { y: -0.34 });
+    b.add(kn, m.dark, rbox(sp.leg * 1.9, 0.07, sp.leg * 3.4, 0.03), { y: -0.455, z: 0.075 });          // toe box / sole
+    b.add(kn, m.gold, rbox(sp.leg * 1.6, 0.012, sp.leg * 2.4, 0.004), { y: -0.42, z: 0.09 });
   }
-  // sleeves with wide cuffs
+  // short sleeves, bare forearms with large black-gold bracers and fists
   for (const { sh, el } of arms) {
-    b.add(sh, m.cloth, limb(0.3, sp.arm * 1.6, sp.arm * 1.55, 0.05, 0.3));
-    b.add(el, m.cloth, limb(0.22, sp.arm * 1.5, sp.arm * 2.1, 0.0, 0.5), { y: 0 });
-    b.add(el, m.accent, limb(0.022, sp.arm * 2.1, sp.arm * 2.15, 0, 0.5), { y: -0.2 });               // cuff trim
+    b.add(sh, m.cloth, limb(0.2, sp.arm * 1.75, sp.arm * 1.7, 0.04, 0.3));
+    b.add(el, m.dark, limb(0.27, sp.arm * 1.45, sp.arm * 1.3, 0.0, 0.5), { y: -0.04 });                // bracer
+    b.add(el, m.gold, limb(0.018, sp.arm * 1.55, sp.arm * 1.55, 0, 0.5), { y: -0.06 });
+    b.add(el, m.gold, limb(0.018, sp.arm * 1.4, sp.arm * 1.4, 0, 0.5), { y: -0.26 });
   }
-  // sode (layered shoulder plates) on the left, kote (metal bracer) on the right forearm
-  const L = arms.find((a) => a.side > 0)!, R = arms.find((a) => a.side < 0)!;
-  for (let i = 0; i < 3; i++) b.add(L.sh, m.dark, rbox(0.17, 0.045, 0.15, 0.015), { x: 0.02, y: 0.05 - i * 0.05, z: 0, rz: -0.25, sx: 1 - i * 0.08 });
-  b.add(L.sh, m.accent, rbox(0.17, 0.012, 0.155, 0.004), { x: 0.02, y: 0.075, rz: -0.25 });
-  b.add(R.el, m.metal, limb(0.2, sp.arm * 1.15, sp.arm * 0.95, 0, 0.5), { y: -0.07 });
-  b.add(R.el, m.leather, limb(0.03, sp.arm * 1.25, sp.arm * 1.25, 0, 0.5), { y: -0.07 });
-  // hair: topknot, headband with tails, scar
+  // large layered pauldrons with gold rims on both shoulders
+  for (const { sh, side } of arms) {
+    for (let i = 0; i < 3; i++) {
+      b.add(sh, m.dark, rbox(0.21 - i * 0.015, 0.05, 0.19, 0.016), { x: 0.035 * side, y: 0.07 - i * 0.055, rz: -0.22 * side, sx: 1 });
+      b.add(sh, m.gold, rbox(0.215 - i * 0.015, 0.011, 0.195, 0.004), { x: 0.035 * side, y: 0.095 - i * 0.055, rz: -0.22 * side });
+    }
+    b.add(sh, m.gold, new THREE.SphereGeometry(0.03, 8, 6), { x: 0.09 * side, y: 0.09, z: 0.08 });
+  }
+  // hair: tied high with a red band, long flowing tail; stubble on the jaw
   b.add(head, m.hair, ell(0.1, 0.092, 0.108, 16, 12), { y: 0.185, z: -0.012 });
-  b.add(head, m.hair, ell(0.04, 0.05, 0.04), { y: 0.275, z: -0.04 });
-  b.add(head, m.hair, new THREE.CapsuleGeometry(0.016, 0.1, 3, 6), { y: 0.3, z: -0.07, rx: -0.8 });
-  const band = new THREE.TorusGeometry(0.1, 0.015, 6, 20); band.rotateX(HALF);
-  b.add(head, m.accent, band, { y: 0.19, z: -0.004 });
-  for (const s of [-1, 1]) b.add(head, m.accent, rbox(0.022, 0.16, 0.008, 0.003), { x: 0.02 * s, y: 0.12, z: -0.12, rz: 0.15 * s, rx: 0.25 });
-  b.add(head, m.dark, rbox(0.006, 0.075, 0.004, 0.001), { x: 0.045, y: 0.115, z: 0.108, rz: -0.5 }); // scar
-  // scabbard on the left hip (the katana in hand is drawn)
+  b.add(head, m.hair, ell(0.045, 0.055, 0.045), { y: 0.275, z: -0.045 });
+  b.add(head, m.red, new THREE.TorusGeometry(0.03, 0.011, 6, 12), { y: 0.3, z: -0.055, rx: 0.5 });
+  b.add(head, m.hair, ell(0.05, 0.024, 0.055), { y: 0.052, z: 0.062 });                                       // stubble beard (a dark shell over the jaw)
+  const tail = (parent: THREE.Object3D, w: number, segs: number, segLen: number, o: { x: number; y: number; z: number; rz?: number }, mat: THREE.Material, amp: number, freq: number, lean: number, cap = false): void => {
+    let p: THREE.Object3D = parent;
+    for (let i = 0; i < segs; i++) {
+      const g = new THREE.Group(); g.position.set(i === 0 ? o.x : 0, i === 0 ? o.y : -segLen, i === 0 ? o.z : 0); if (i === 0 && o.rz) g.rotation.z = o.rz; p.add(g);
+      if (cap) b.add(g, mat, new THREE.CapsuleGeometry(w * (1 - i * 0.14), segLen * 0.9, 3, 6), { y: -segLen / 2 });
+      else b.add(g, mat, rbox(w * (1 - i * 0.07), segLen * 1.06, 0.014, 0.004), { y: -segLen / 2 });
+      b.sway.push({ g, amp: amp * (1 + i * 0.7), freq: freq + i * 0.25, phase: i * 0.9 + o.x * 9, lean }); p = g;
+    }
+  };
+  tail(torso, 0.1, 4, 0.14, { x: 0.05, y: 0.57, z: -sp.chest * 0.7, rz: 0.06 }, m.red, 0.07, 2.1, 0.5);       // scarf tails
+  tail(torso, 0.07, 3, 0.12, { x: -0.07, y: 0.56, z: -sp.chest * 0.62, rz: -0.12 }, m.red, 0.09, 2.6, 0.5);
+  tail(head, 0.03, 4, 0.1, { x: 0, y: 0.3, z: -0.06 }, m.hair, 0.1, 1.9, 0.6, true);                           // ponytail
+  // katana in the obi at the left hip: black scabbard, gold fittings
   b.add(hips, m.dark, new THREE.CapsuleGeometry(0.026, 0.72, 4, 8), { x: 0.2, y: 0.02, z: -0.3, rx: HALF * 0.96, rz: 0.1 });
-  b.add(hips, m.accent, rbox(0.06, 0.05, 0.05, 0.01), { x: 0.2, y: 0.02, z: -0.02 });
+  b.add(hips, m.gold, new THREE.CylinderGeometry(0.034, 0.034, 0.03, 10), { x: 0.2, y: 0.02, z: -0.02, rx: HALF * 0.96 });
 }
-
 // ------------------------------------------------------------------ SHINOBI: hooded and masked, crisscross straps, wrapped limbs, scarf, crossed back sheaths
 function dressShinobi(b: Batch, m: Mats, sp: Spec, hips: THREE.Object3D, torso: THREE.Object3D, head: THREE.Object3D, legs: Legs, arms: Arms): void {
   const shirt: Array<[number, number]> = [[sp.waist * 1.06, 0], [sp.waist * 1.08, 0.07], [sp.chest * 1.0, 0.22], [sp.chest * 1.06, 0.36], [sp.chest * 1.04, 0.47], [sp.chest * 0.74, 0.56], [0.07, 0.6]];

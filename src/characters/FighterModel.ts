@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AnimationController, IDX_ROOTY, IDX_ROOTZ, IDX_TILT, JOINTS, type Joint, type Pose } from './AnimationController';
 import type { AttackData } from '../combat/types';
 import { registerClips } from './ProceduralClips';
+import { LayeredAnimator, type LayerPlan } from './AnimationLayers';
 import type { GltfAvatar } from './GltfAvatar';
 import { Fighter } from '../combat/Fighter';
 import type { CharacterDef } from './CharacterData';
@@ -24,6 +25,9 @@ export class FighterModel {
   private tilt = new THREE.Group();
   private joints = {} as Record<Joint, THREE.Object3D>;
   readonly anim = new AnimationController();
+  /** Base / upper-body / lower-body layers over the pose controller (see AnimationLayers.ts). */
+  readonly layers = new LayeredAnimator(this.anim);
+  private lastPos = { x: NaN, z: NaN };
   private bladeBase = new THREE.Object3D();
   private bladeTip = new THREE.Object3D();
   private trail: WeaponTrail;
@@ -89,13 +93,23 @@ export class FighterModel {
 
   /** Sync transform + pose from simulation state. frozen => hitstop: animation does not advance. */
   update(dt: number, f: Fighter, backward: boolean, frozen: boolean): void {
+    // footwork under a guard: while the fighter is blocking and moving, the legs walk (lower layer) and the arms keep the guard (base)
+    let move = 0; // +1 forward, -1 backward, 0 none (relative to facing)
+    if (dt > 0 && !frozen && Number.isFinite(this.lastPos.x)) {
+      const dx = f.x - this.lastPos.x, dz = f.z - this.lastPos.z;
+      if (Math.hypot(dx, dz) / dt > 0.6) move = dx * f.fx + dz * f.fz >= 0 ? 1 : -1;
+    }
+    this.lastPos.x = f.x; this.lastPos.z = f.z;
     this.root.position.set(f.x, f.y, f.z);
     this.root.rotation.y = Math.atan2(f.fx, f.fz);
     let clip = FighterModel.clipFor(f);
     if (clip === 'WALK' && backward) clip = 'BACKWARD';
+    const frameOf = f.state === 'attack' ? f.attackFrame : f.stateFrame;
+    const plan: LayerPlan = { base: { clip, frame: frameOf } };
+    if (move !== 0 && (clip === 'BLOCK' || clip === 'PARRY')) plan.lower = { clip: move > 0 ? 'WALK' : 'BACKWARD', frame: frameOf };
     if (this.avatar && !this.avatar.hasClips) { // rigged GLB without clips: drive its bones from the procedural poses
       const frame = f.state === 'attack' ? f.attackFrame : f.stateFrame;
-      const pose = this.anim.update(frozen ? 0 : dt, clip, frame);
+      const pose = this.layers.update(frozen ? 0 : dt, plan);
       this.avatar.applyPose(pose, GLB_POSE_SCALE);
       this.tilt.position.y = pose[IDX_ROOTY] * GLB_ROOTY_SCALE; this.tilt.position.z = pose[IDX_ROOTZ]; this.tilt.rotation.x = pose[IDX_TILT];
       this.trail.update(this.bladeBase, this.bladeTip, false);
@@ -106,7 +120,7 @@ export class FighterModel {
       this.avatar.play(clip === 'DODGE' ? 'DODGE_LEFT' : clip); this.avatar.update(frozen ? 0 : dt); return;
     }
     const frame = f.state === 'attack' ? f.attackFrame : f.stateFrame;
-    const pose = this.anim.update(frozen ? 0 : dt, clip, frame);
+    const pose = this.layers.update(frozen ? 0 : dt, plan);
     this.apply(pose);
     this.trail.update(this.bladeBase, this.bladeTip, f.state === 'attack' && f.attackPhase !== 'recovery' && f.attackFrame > (f.attack?.startup ?? 0) * 0.5);
   }

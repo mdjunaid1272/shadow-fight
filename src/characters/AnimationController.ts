@@ -64,6 +64,9 @@ export class AnimationController {
 
   has(name: string): boolean { return this.clips.has(name); }
 
+  /** Use another controller's clip table (same Map), so layers share one set of clips. */
+  shareClips(from: AnimationController): void { this.clips = from.clips; }
+
   /** Register 
 ame as an explicit alias of an existing clip (still reported, never silent). */
   alias(name: string, existing: string): boolean {

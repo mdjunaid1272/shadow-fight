@@ -1,3 +1,4 @@
+import { SIDEON_TUNING } from '../src/camera/CameraConfig';
 import * as THREE from 'three';
 import { CALM_TUNING, FULL_TUNING, HYBRID_TUNING, FightingCamera } from '../src/camera/FightingCamera';
 import { run } from './cameraSim';
@@ -278,6 +279,12 @@ for (const [name, aspect] of [['16:9', 16 / 9], ['phone 19.5:9', 19.5 / 9], ['4:
     const ai = run({ ...CALM_TUNING }, 100, asp, { insetBottom: inset });
     ok(ai.safe >= 0.995, `${name}: AI fight stays inside the safe area ${(ai.safe * 100).toFixed(2)}%`);
     ok(now.jerkP95 < 160 && ai.jerkP95 < 160, `${name}: the frame guarantee stays smooth (jerk95 ${now.jerkP95.toFixed(0)} / ${ai.jerkP95.toFixed(0)})`);
+  }
+  // SIDE-ON preset (reference-footage framing) must meet the same frame guarantee in simulated fights
+  for (const [name, asp, inset] of cases) {
+    const now = run({ ...SIDEON_TUNING }, 120, asp, { insetBottom: inset, human: true }), ai = run({ ...SIDEON_TUNING }, 100, asp, { insetBottom: inset });
+    ok(now.safe >= 0.995 && ai.safe >= 0.995 && now.framed >= 0.999, `SIDE-ON ${name}: stays inside the safe area in simulated fights (${(now.safe * 100).toFixed(2)}% / ${(ai.safe * 100).toFixed(2)}%)`);
+    ok(now.yawRateP95 < 5, `SIDE-ON ${name}: the view barely rotates (${now.yawRateP95.toFixed(2)} deg/s at p95)`);
   }
   const bugPhone = run(OLD, 140, 19.5 / 9, { insetBottom: 0.14, human: true });
   ok(bugPhone.safe < 0.99, `regression guard: the previous camera really did lose the fighter on phones (${(bugPhone.safe * 100).toFixed(1)}% inside the safe area)`);

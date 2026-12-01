@@ -110,6 +110,8 @@ export interface CharacterStats {
   guardResist?: number;
   /** Multiplier on shadow energy gained. */
   energyMult?: number;
+  /** A boss: slumps (defenceless for ~1.7 s) when hit by a shadow art instead of being knocked down. */
+  boss?: boolean;
   /** Can jump a second time in the air. */
   doubleJump?: boolean;
   /** Extra frames of invulnerability on a sidestep. */

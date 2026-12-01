@@ -19,7 +19,7 @@ export interface Profile {
     arena: string; difficulty: string; lastCharacter: string;
     musicVol: number; sfxVol: number; quality: 'low' | 'medium' | 'high'; touchScale: number; perfOverlay: boolean;
     /** 'hybrid' = controlled 3/4 cinematic camera (default); 'calm' = steady side-on; 'dynamic' = the older, livelier camera. */
-    cameraStyle: 'hybrid' | 'calm' | 'dynamic';
+    cameraStyle: 'hybrid' | 'calm' | 'dynamic' | 'sideon';
     /** Fighting style: 'classic' (default) | 'iron' | 'wind' | 'shadow' - see combat/Styles.ts. */
     fightingStyle: 'classic' | 'iron' | 'wind' | 'shadow';
     /** Strength of cinematic camera moves (ultimate / KO / victory), 0.3 - 1.5. */
@@ -99,7 +99,7 @@ export function migrateProfile(raw: unknown): Profile {
       musicVol: num(st.musicVol, base.settings.musicVol), sfxVol: num(st.sfxVol, base.settings.sfxVol),
       touchScale: num(st.touchScale, 1), perfOverlay: !!st.perfOverlay,
       // v3: the old default 'calm' (never chosen explicitly by most players) moves to the new hybrid camera; an explicit 'dynamic' is kept
-      cameraStyle: st.cameraStyle === 'dynamic' ? 'dynamic' : st.cameraStyle === 'calm' && num(r.version, 0) >= 3 ? 'calm' : 'hybrid',
+      cameraStyle: st.cameraStyle === 'dynamic' ? 'dynamic' : st.cameraStyle === 'sideon' ? 'sideon' : st.cameraStyle === 'calm' && num(r.version, 0) >= 3 ? 'calm' : 'hybrid',
       fightingStyle: st.fightingStyle === 'iron' || st.fightingStyle === 'wind' || st.fightingStyle === 'shadow' ? st.fightingStyle : 'classic',
       cinematicIntensity: Math.max(0.3, Math.min(1.5, num(st.cinematicIntensity, 1))), cameraDistance: Math.max(0.8, Math.min(1.8, num(st.cameraDistance, 1))), cinematics: st.cinematics !== false,
       quality: st.quality === 'low' || st.quality === 'medium' || st.quality === 'high' ? st.quality : 'high',

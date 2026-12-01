@@ -6,6 +6,8 @@ import { EnemyAI, type Behavior, type Difficulty } from '../src/ai/EnemyAI';
 import { CHARACTERS, getCharacter } from '../src/characters/CharacterData';
 import { applyStyle, normalizeStyle, styleForOpponent, type StyleId } from '../src/combat/Styles';
 import { Tutorial, TUTORIAL_STEPS } from '../src/core/Tutorial';
+import { shadowGradeAmount, shadowGradeDuration, shadowGradeFilter } from '../src/core/ShadowGrade';
+import { normalizeCameraStyle } from '../src/camera/CameraConfig';
 import { buildMoveList, comboRoutes, onBlockAdvantage, onHitAdvantage } from '../src/UI/MoveList';
 
 let fails = 0;
@@ -20,7 +22,7 @@ const press = (...p: Button[]): FighterInput => ({ ...emptyInput(), pressed: p }
   cm.step([press('light'), emptyInput()]);
   for (let i = 0; i < 40; i++) cm.step([emptyInput(), emptyInput()]);
   ok(hits === 1, `light1 hits exactly once (hits=${hits})`);
-  ok(b.health === 1000 - 40, `damage 40 applied (hp=${b.health})`);
+  ok(b.health === 1000 - 44, `damage 40 + 10% HEAD HIT bonus (high jab opening on a standing opponent) = 44 applied (hp=${b.health})`);
 }
 // 2. whiff at long range
 {
@@ -66,7 +68,7 @@ const press = (...p: Button[]): FighterInput => ({ ...emptyInput(), pressed: p }
     cm.step([wantNext ? press(seq[si++]) : emptyInput(), emptyInput()]);
   }
   ok(maxC === 3, `L-L-H combo reaches 3 hits (max=${maxC})`);
-  ok(b.health === 1000 - (40 + Math.round(45 * 0.9) + Math.round(120 * 0.8)), `combo damage scaling (hp=${b.health})`);
+  ok(b.health === 1000 - (Math.round(40 * 1.1) + Math.round(45 * 0.9) + Math.round(120 * 0.8)), `combo damage scaling: opener gets the HEAD HIT bonus, later hits only the combo scaling (hp=${b.health})`);
 }
 // 6. input mashing without hit cannot chain (whiff cancel prevented)
 {
@@ -1015,6 +1017,99 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
   }
 }
 
+// ================================================================ REFERENCE-VIDEO FEATURES: callouts, bonuses, knockdown, boss slump
+{
+  const idle = emptyInput;
+  const mkr = (sep = 1.8) => { const a = new Fighter(RONIN, bounds), b = new Fighter(RONIN, bounds); a.reset(-sep / 2, 0, 1); b.reset(sep / 2, 0, -1); a.energy = 100; b.energy = 100; return { a, b, cm: new CombatManager([a, b]) }; };
+  type H = { attacker: number; damage: number; blocked: boolean; head?: boolean; critical?: boolean; firstStrike?: boolean; hitstop: number; attackId: string };
+  const log = (cm: CombatManager) => { const l: H[] = []; cm.events.on('hit', (h) => l.push(h as H)); return l; };
+  const run = (cm: CombatManager, n: number) => { for (let i = 0; i < n; i++) cm.step([idle(), idle()]); };
+
+  // ---- RV1: HEAD HIT - a high attack opening a combo on a standing, unguarded opponent
+  { const { cm } = mkr(); const l = log(cm); cm.step([press('light'), idle()]); run(cm, 40);
+    ok(l.length === 1 && l[0].head === true && l[0].critical === false && l[0].firstStrike === true && l[0].damage === 44, `RV1 a high jab on a standing opponent is a HEAD HIT with +10% damage (${l[0]?.damage}), and the FIRST STRIKE`);
+    const m = mkr(); const l2 = log(m.cm); m.cm.step([{ ...emptyInput(), crouch: true, pressed: ['kick'] }, idle()]); run(m.cm, 40);
+    ok(l2.length === 1 && !l2[0].head, 'RV1 a low kick is not a head hit');
+    const c = mkr(); const l3 = log(c.cm); c.cm.step([press('light'), idle()]); for (let i = 0; i < 12; i++) c.cm.step([idle(), idle()]); c.cm.step([press('light'), idle()]); run(c.cm, 60);
+    ok(l3.length >= 2 && l3[0].head === true && l3.slice(1).every((h) => !h.head && !h.firstStrike), 'RV1 only the combo opener is a head hit / first strike; follow-ups are not');
+    const k = mkr(); const l4 = log(k.cm); run(k.cm, 3); k.cm.step([idle(), { ...emptyInput(), crouch: true }]); for (let i = 0; i < 3; i++) k.cm.step([idle(), { ...emptyInput(), crouch: true }]);
+    k.cm.step([press('light'), { ...emptyInput(), crouch: true }]); for (let i = 0; i < 30; i++) k.cm.step([idle(), { ...emptyInput(), crouch: true }]); ok(l4.length === 0, 'RV1 a crouching opponent ducks the high jab: no hit, no callout');
+  }
+  // ---- RV2: CRITICAL - a counter-hit (the defender was winding up or striking)
+  { const { cm, b } = mkr(); const l = log(cm); cm.step([idle(), press('heavy')]); for (let i = 0; i < 3; i++) cm.step([idle(), idle()]); cm.step([press('light'), idle()]); run(cm, 40);
+    const hit = l.find((h) => h.attacker === 0);
+    ok(!!hit && hit.critical === true && hit.damage === Math.round(40 * 1.25) && hit.hitstop === 3 + 4, `RV2 interrupting a wind-up is a CRITICAL: +15% damage (+10% head hit = ${hit?.damage}) and 4 extra hitstop frames (${hit?.hitstop})`);
+    void b;
+    const r = mkr(); const l2 = log(r.cm); r.cm.step([idle(), press('light')]); for (let i = 0; i < 12; i++) r.cm.step([idle(), idle()]); r.cm.step([press('light'), idle()]); run(r.cm, 40);
+    const late = l2.find((h) => h.attacker === 0); ok(!late || !late.critical, 'RV2 hitting an opponent in recovery is not a counter-hit');
+  }
+  // ---- RV3: FIRST STRIKE is per round and counted
+  { const { cm } = mkr(); const l = log(cm); cm.step([press('light'), idle()]); run(cm, 40); const first = l[0];
+    const k = new Fighter(RONIN, bounds); void k; (cm.fighters[1] as Fighter).reset(0.9, 0, -1); (cm.fighters[0] as Fighter).reset(-0.9, 0, 1);
+    cm.step([press('light'), idle()]); run(cm, 40); const second = l[1];
+    cm.newRound(); (cm.fighters[1] as Fighter).reset(0.9, 0, -1); (cm.fighters[0] as Fighter).reset(-0.9, 0, 1); cm.step([press('light'), idle()]); run(cm, 40); const third = l[2];
+    ok(first.firstStrike === true && second.firstStrike === false && third.firstStrike === true, 'RV3 FIRST STRIKE goes to the first hit of each round only');
+    ok(cm.bonuses[0].first === 2 && cm.bonuses[0].head === 3 && cm.bonuses[1].first === 0, `RV3 the match counters track them (first ${cm.bonuses[0].first}, head ${cm.bonuses[0].head})`);
+  }
+  // ---- RV4: fairness - identical rules for both fighters (a simultaneous trade is symmetric; swapping sides changes nothing)
+  { const { a, b, cm } = mkr(); const l = log(cm); cm.step([press('light'), press('light')]); run(cm, 40);
+    ok(l.length === 2 && l[0].damage === l[1].damage && l[0].critical === l[1].critical && l[0].head === l[1].head && a.health === b.health, `RV4 a trade is symmetric (each takes ${1000 - a.health}, both CRITICAL)`);
+    const one = (swap: boolean) => { const m = mkr(); const li = log(m.cm); const inputs: [FighterInput, FighterInput] = swap ? [idle(), press('light')] : [press('light'), idle()]; m.cm.step(inputs); run(m.cm, 40); return `${li[0].damage}|${li[0].head}|${li[0].critical}|${li[0].firstStrike}`; };
+    ok(one(false) === one(true), 'RV4 the same hit gives the same result whichever fighter lands it (the AI gets no bonus)');
+  }
+  // ---- RV5: knockdown keeps the victim on the floor for about a second
+  { const { b, cm } = mkr(); cm.step([press('heavy'), idle()]); let lie = 0, started = false; for (let i = 0; i < 160; i++) { cm.step([idle(), idle()]); if (b.state === 'knockdown' && b.grounded) { started = true; lie++; } else if (started && b.state === 'getup') break; }
+    ok(lie >= 55 && lie <= 70, `RV5 a knocked-down fighter lies on the floor for ${lie} frames (${(lie / 60).toFixed(2)} s)`);
+  }
+  // ---- RV6: bosses slump (defenceless) after a shadow art instead of being thrown down
+  { const slumpTest = (boss: boolean, btn: Button) => {
+      const a = new Fighter(RONIN, bounds), b = new Fighter({ ...RONIN, boss }, bounds); a.reset(-0.9, 0, 1); b.reset(0.9, 0, -1); a.energy = 100; const cm = new CombatManager([a, b]);
+      cm.step([press(btn), idle()]); let seen = ''; for (let i = 0; i < 70; i++) { cm.step([idle(), idle()]); if (b.state === 'hitstun' && b.stagger) seen = `slump ${b.stunFrames}`; else if (b.state === 'knockdown' && !seen) seen = 'knockdown'; }
+      return { seen, hp: b.health };
+    };
+    const bs = slumpTest(true, 'special'), plain = slumpTest(false, 'special'), heavy = slumpTest(true, 'heavy');
+    ok(bs.seen === 'slump 100' && bs.hp < 1000, `RV6 a boss hit by a shadow art slumps for about 1.7 s (${bs.seen}) and still takes the damage`);
+    ok(plain.seen === 'knockdown', 'RV6 an ordinary fighter is knocked down by the same art (control)');
+    ok(heavy.seen === 'knockdown', 'RV6 bosses are still knocked down by normal heavy attacks');
+  }
+}
+
+// ================================================================ REFERENCE-VIDEO FEATURES (2): AI rounds, shadow grade, camera setting
+{
+  // ---- RV7: the opponent tightens up each round (decisions only)
+  const fastest = (round: number): number => {
+    let min = 999;
+    for (let seed = 1; seed <= 60; seed++) {
+      const ai = new EnemyAI('NORMAL', 'DEFENSIVE', seed, 'ronin'); ai.setRound(round); ai.reset();
+      const a = new Fighter(getCharacter('ronin').stats, bounds), b = new Fighter(getCharacter('ronin').stats, bounds); a.reset(-0.4, 0, 1); b.reset(0.9, 0, -1);
+      const cm = new CombatManager([a, b]); let t0 = -1, first = -1;
+      for (let f = 0; f < 40 && first < 0; f++) {
+        const inp = ai.think(b, a); const defensive = inp.block || inp.crouch || inp.dodge !== 0;
+        if (t0 >= 0 && defensive) first = f - t0;
+        cm.step([f === 0 ? press('heavy') : emptyInput(), inp]); if (a.state === 'attack' && t0 < 0) t0 = f;
+        if (b.state !== 'idle' && b.state !== 'walk' && b.state !== 'block') break;
+      }
+      if (first >= 0) min = Math.min(min, first);
+    }
+    return min;
+  };
+  const r1 = fastest(1), r3 = fastest(3), r5 = fastest(5);
+  ok(r3 < r1 && r5 <= r3 && r5 >= 2, `RV7 the AI reacts faster each round but never superhumanly (fastest reaction: round 1 ${r1}f, round 3 ${r3}f, round 5 ${r5}f)`);
+  { const ai = new EnemyAI('HARD', 'BALANCED', 3, 'ronin'); const before = JSON.stringify(getCharacter('ronin').stats.attacks); ai.setRound(5); ok(JSON.stringify(getCharacter('ronin').stats.attacks) === before, 'RV7 round tightening never touches damage or health'); }
+
+  // ---- RV8: shadow-ability colour grade envelope
+  { const hold = 0.8, total = shadowGradeDuration(hold);
+    ok(shadowGradeAmount(-1, hold) === 0 && shadowGradeAmount(0, hold) === 0 && shadowGradeAmount(0.06, hold) > 0.2 && shadowGradeAmount(0.06, hold) < 0.8, 'RV8 the grade eases in');
+    ok(shadowGradeAmount(0.5, hold) === 1 && shadowGradeAmount(0.9, hold) === 1, 'RV8 it holds at full strength for the hold time');
+    ok(shadowGradeAmount(total - 0.02, hold) < 0.1 && shadowGradeAmount(total, hold) === 0, 'RV8 it fades back to normal and ends');
+    let mono = true, prev = 1; for (let t = 0.95; t < total; t += 0.02) { const a = shadowGradeAmount(t, hold); if (a > prev + 1e-9) mono = false; prev = a; } ok(mono, 'RV8 the fade-out is smooth (monotone)');
+    ok(shadowGradeFilter(0) === '' && /saturate\(0\.35/.test(shadowGradeFilter(1)) && /hue-rotate\(-14/.test(shadowGradeFilter(1)), 'RV8 the CSS filter desaturates and cools at full strength and is empty when off');
+  }
+  // ---- RV9: the SIDE-ON camera setting is saved, and bad values fall back
+  { const a = migrateProfile({ version: 3, settings: { cameraStyle: 'sideon' } }), b = migrateProfile({ version: 3, settings: { cameraStyle: 'banana' } });
+    ok(a.settings.cameraStyle === 'sideon' && b.settings.cameraStyle === 'hybrid' && normalizeCameraStyle('sideon') === 'sideon', 'RV9 the SIDE-ON camera choice is kept; unknown values fall back to HYBRID');
+  }
+}
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
 process.exit(fails ? 1 : 0);
 

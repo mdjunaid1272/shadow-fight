@@ -299,5 +299,22 @@ const dist = (c: FightingCamera) => c.debugInfo().distance;
   const d = mk(16 / 9); d.tuning.cinematic = 0; d.snap(a, b); settle(d, a, b); d.roll(5, 0.5); let off = 0; for (let i = 0; i < 40; i++) { d.update(a, b, DT); d.camera.updateMatrixWorld(true); off = Math.max(off, Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(d.camera.quaternion).y)); }
   ok(off < 0.02, 'roll: with cinematic moments turned off the camera never tilts');
 }
+// ------------------------------------------------------------------------------------------------ SIDE-ON camera preset (reference videos)
+{
+  const side = (aspect = 16 / 9, inset = 0) => { const c = mk(aspect, inset); Object.assign(c.tuning, tuningFor('sideon')); return c; };
+  const a = fighter(-2.3), b = fighter(2.3), c = side(); c.snap(a, b); settle(c, a, b);
+  const d = c.debugInfo();
+  ok(Math.abs(d.pitchDeg) >= 4 && Math.abs(d.pitchDeg) <= 8, `SIDE-ON pitch is a slight downward tilt (${Math.abs(d.pitchDeg).toFixed(1)} deg)`);
+  ok(Math.abs(d.yawDeg) < 4.5, `SIDE-ON is strictly side-on (yaw ${Math.abs(d.yawDeg).toFixed(1)} deg, HYBRID is about 11)`);
+  let allFramed = true;
+  for (const [asp, inset] of [[16 / 9, 0], [19.5 / 9, 0.14], [4 / 3, 0]] as const) for (const sep of [1.2, 4.6, 9, 13.8]) {
+    const s = side(asp, inset), p = fighter(-sep / 2), q = fighter(sep / 2); s.snap(p, q); settle(s, p, q); allFramed = allFramed && inSafe(s, [p, q], 0.02);
+  }
+  ok(allFramed, 'SIDE-ON keeps both fighters in the safe area at 3 screen shapes and separations from 1.2 m to wall-to-wall');
+  // lateral travel: the camera tracks sideways without rotating the view
+  const s2 = side(), p2 = fighter(-2.3), q2 = fighter(2.3); s2.snap(p2, q2); settle(s2, p2, q2); let worst = 0, prevYaw = s2.debugInfo().yawDeg;
+  for (let i = 0; i < 240; i++) { p2.x += 0.02; q2.x += 0.02; if (p2.x > 3) { p2.x = 3; q2.x = 7.6; } s2.update(p2, q2, DT); const y = s2.debugInfo().yawDeg; worst = Math.max(worst, Math.abs(y - prevYaw) / DT); prevYaw = y; }
+  ok(worst < 10, `SIDE-ON tracks sideways without rotating (worst yaw rate ${worst.toFixed(1)} deg/s)`);
+}
 console.log(fails ? `\n${fails} FAILED` : '\nALL CAMERA SCENARIOS PASSED');
 process.exit(fails ? 1 : 0);

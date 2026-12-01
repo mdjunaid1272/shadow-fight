@@ -217,7 +217,7 @@ export class Flow {
 
     this.g.hud.setVisible(false);
     this.g.hud.showResult({
-      title: outcome.title, won: s.won, duration: s.durationSec, maxCombo: s.maxCombo, damage: s.damage, rounds: s.wins,
+      title: outcome.title, won: s.won, duration: s.durationSec, maxCombo: s.maxCombo, damage: s.damage, rounds: s.wins, headHits: s.headHits, criticals: s.criticals, firstStrikes: s.firstStrikes,
       sub: mode === 'duel' ? undefined : `${this.tag(enc)} - ROUNDS ${s.wins[0]} - ${s.wins[1]}`, lines,
       rewards: {
         ...applied.rewards, levelsGained: applied.levelsGained, newLevel: applied.newLevel,

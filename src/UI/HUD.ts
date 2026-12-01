@@ -4,6 +4,8 @@ import type { CharacterDef } from '../characters/CharacterData';
 export interface ResultRewards { xp: number; gold: number; gems: number; levelsGained: number; newLevel: number; charName: string; unlocked: string[] }
 export interface ResultStats {
   title: string; won: boolean; duration: number; maxCombo: number; damage: number; rounds: [number, number];
+  /** HEAD HITs, CRITICALs and FIRST STRIKEs landed this match (shown when present). */
+  headHits?: number; criticals?: number; firstStrikes?: number;
   rewards?: ResultRewards; lines?: string[]; sub?: string;
 }
 /** keepOpen: the result screen stays up and the button disables itself (e.g. 'double rewards'). */
@@ -23,6 +25,7 @@ export class HUD {
   private bars: Array<{ fill: HTMLElement; lag: HTMLElement; bar: HTMLElement; energy: HTMLElement; efill: HTMLElement; guard: HTMLElement; gfill: HTMLElement; pips: HTMLElement[] }> = [];
   private timer = el('div', 'timer', '60');
   private combo = el('div', 'combo');
+  private calloutL = el('div', 'callouts left'); private calloutR = el('div', 'callouts right');
   private banner = el('div', 'banner');
   private bannerH = el('h1'); private bannerP = el('p');
   private select = el('div', 'overlay hidden');
@@ -97,7 +100,7 @@ export class HUD {
     this.training.append(dm, ai, this.myStyleBtn, moves, tut, reset, exit);
 
     const hint = el('div', 'hint', '<b>A/D</b>move <b>W</b>jump <b>Hold back</b>block (tap = parry) <b>C</b>crouch <b>G</b>grab <b>B</b>style move <b>S/Shift</b>walk around <b>Q/E</b>sidestep <b>J</b>light <b>K</b>heavy <b>L</b>kick <b>U</b>special <b>+direction</b>more moves <b>I</b>ultimate <b>Esc</b>pause');
-    this.root.append(this.letterEl, top, this.combo, this.banner, hint, this.fps, this.perf, this.camDbg, this.muteBtn, this.pauseBtn, this.training, this.tutorialEl);
+    this.root.append(this.letterEl, top, this.combo, this.calloutL, this.calloutR, this.banner, hint, this.fps, this.perf, this.camDbg, this.muteBtn, this.pauseBtn, this.training, this.tutorialEl);
     parent.append(this.root, this.select, this.result, this.movesEl);
   }
 
@@ -148,7 +151,14 @@ export class HUD {
   setRoundPips(n: number): void { this.bars.forEach((b) => b.pips.forEach((p, k) => { p.style.display = k < n ? '' : 'none'; })); }
   setFps(fps: number): void { this.fps.textContent = `${Math.round(fps)} fps`; }
 
-  showCombo(count: number): void {
+  /** Orange hit callout (HEAD HIT / CRITICAL / FIRST STRIKE) beside the attacker's side, fading after about 1.2 s. */
+  showCallout(text: string, side: 0 | 1): void {
+    const box = side === 0 ? this.calloutL : this.calloutR; const d = el('div', 'callout', text); box.append(d);
+    while (box.children.length > 3) box.firstElementChild?.remove();
+    setTimeout(() => d.remove(), 1250);
+  }
+  showCombo(count: number, side: 0 | 1 = 0): void {
+    this.combo.classList.toggle('right', side === 1);
     this.combo.querySelector('.n')!.textContent = String(count);
     this.combo.classList.add('on'); this.combo.classList.remove('pop'); void this.combo.offsetWidth; this.combo.classList.add('pop');
     this.comboTimer = 1.4;
@@ -216,7 +226,7 @@ export class HUD {
     const t = el('h1', 'logo', s.title);
     const tag = el('div', 'tag', s.sub ?? `ROUNDS ${s.rounds[0]} - ${s.rounds[1]}`);
     const st = el('div', 'stats');
-    st.innerHTML = `<div><b>${s.duration.toFixed(1)}s</b>DURATION</div><div><b>${s.maxCombo}</b>HIGHEST COMBO</div><div><b>${Math.round(s.damage)}</b>DAMAGE DEALT</div>`;
+    st.innerHTML = `<div><b>${s.duration.toFixed(1)}s</b>DURATION</div><div><b>${s.maxCombo}</b>HIGHEST COMBO</div><div><b>${Math.round(s.damage)}</b>DAMAGE DEALT</div>${s.headHits !== undefined ? `<div><b>${s.headHits}</b>HEAD HITS</div><div><b>${s.criticals ?? 0}</b>CRITICAL HITS</div><div><b>${s.firstStrikes ?? 0}</b>FIRST STRIKES</div>` : ''}`;
     this.result.append(t, tag, st);
     if (s.rewards) {
       const r = s.rewards;

@@ -7,7 +7,7 @@
  *  CALM    (legacy)  - the steady side-on camera of the previous version.
  *  DYNAMIC (legacy)  - the busy camera with lead room, hit kicks and depth following.
  */
-export type CameraStyle = 'hybrid' | 'calm' | 'dynamic';
+export type CameraStyle = 'hybrid' | 'calm' | 'dynamic' | 'sideon';
 
 export interface CameraTuning {
   // ---- optional-effect strengths (0 = off, 1 = full)
@@ -109,9 +109,19 @@ export const HYBRID_TUNING: CameraTuning = {
   impact: 1, cinematic: 1,
 };
 
-export const CAMERA_PRESETS: Record<CameraStyle, CameraTuning> = { hybrid: HYBRID_TUNING, calm: CALM_TUNING, dynamic: FULL_TUNING };
+/**
+ * SIDE-ON: the framing seen in all three reference videos - a strictly side-on view with only a slight downward tilt, tracking the
+ * fighters laterally with very little rotation and a small zoom range. Uses the same screen-fit solver and frame guard as HYBRID.
+ */
+export const SIDEON_TUNING: CameraTuning = {
+  ...HYBRID_TUNING,
+  pitch: 6, yaw: 2, depthYaw: 0.35, maxDepthYaw: 4, yawHysteresis: 5, maxYawRate: 8, lookHeight: 1.05,
+  followX: 0.28, deadZone: 0.18, closeFactor: 0.96, kick: 0.3, lookLag: 0.45,
+};
 
-export const normalizeCameraStyle = (v: unknown): CameraStyle => (v === 'calm' || v === 'dynamic' ? v : 'hybrid');
+export const CAMERA_PRESETS: Record<CameraStyle, CameraTuning> = { hybrid: HYBRID_TUNING, calm: CALM_TUNING, dynamic: FULL_TUNING, sideon: SIDEON_TUNING };
+
+export const normalizeCameraStyle = (v: unknown): CameraStyle => (v === 'calm' || v === 'dynamic' || v === 'sideon' ? v : 'hybrid');
 
 /** Preset for a style with the player's cinematic-intensity (0..1.5) and camera-distance (0.8..1.8 x) sliders applied. */
 export function tuningFor(style: CameraStyle, cinematicIntensity = 1, distanceMul = 1): CameraTuning {

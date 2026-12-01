@@ -3,7 +3,7 @@ import { BODY_RADIUS, Fighter, GUARD_MAX, TECH_FRAMES } from './Fighter';
 import type { AttackData, FighterInput, HitSample } from './types';
 
 export interface CombatEvents {
-  hit: { attackId: string; attacker: number; defender: number; damage: number; x: number; y: number; z: number; blocked: boolean; knockdown: boolean; hitstop: number; /** absorbed by super armour: the defender was not interrupted */ armored?: boolean };
+  hit: { /** HEAD HIT: a high attack on a standing, unguarded opponent (combo starters only) */ head?: boolean; /** CRITICAL: a counter-hit - the defender was winding up or striking */ critical?: boolean; /** the first landed hit of the round */ firstStrike?: boolean; attackId: string; attacker: number; defender: number; damage: number; x: number; y: number; z: number; blocked: boolean; knockdown: boolean; hitstop: number; /** absorbed by super armour: the defender was not interrupted */ armored?: boolean };
   combo: { owner: number; count: number };
   comboEnd: { owner: number; count: number };
   ko: { loser: number };
@@ -25,6 +25,7 @@ interface Resolution {
   kind: 'hit' | 'block' | 'dodged' | 'parry' | 'grab' | 'armor';
   ai: number; data: AttackData; dx: number; dz: number; cx: number; cy: number; cz: number; crouched: boolean;
   damage: number; hitstop: number; count: number;
+  head?: boolean; critical?: boolean; first?: boolean;
 }
 
 const MAX_COMBO_SCALING_FLOOR = 0.4;
@@ -32,6 +33,10 @@ const MAX_COMBO_SCALING_FLOOR = 0.4;
 export const ARMOR_MAX = 110;
 /** Share of an absorbed hit's damage an armoured fighter still takes. */
 export const ARMOR_TAKEN = 0.65;
+/** Callout bonuses (same for both fighters): HEAD HIT +10% damage, CRITICAL +15% damage and 4 extra hitstop frames. */
+export const HEAD_HIT_BONUS = 0.1;
+export const CRITICAL_BONUS = 0.15;
+export const CRITICAL_HITSTOP = 4;
 const CHIP_RATIO = 0.08;
 
 /**
@@ -44,6 +49,9 @@ export class CombatManager {
   readonly maxCombo = [0, 0];
   readonly damageDealt = [0, 0];
   private hitstop = 0;
+  private firstStrikeDone = false;
+  /** Per fighter, this match: HEAD HITs, CRITICALs and FIRST STRIKEs landed (shown on the results screen). */
+  readonly bonuses = [{ head: 0, critical: 0, first: 0 }, { head: 0, critical: 0, first: 0 }];
   private prevState: string[] = ['idle', 'idle'];
   active = true;
 
@@ -56,8 +64,12 @@ export class CombatManager {
     this.combo[0] = this.combo[1] = 0;
     this.maxCombo[0] = this.maxCombo[1] = 0;
     this.damageDealt[0] = this.damageDealt[1] = 0;
-    this.hitstop = 0;
+    this.hitstop = 0; this.firstStrikeDone = false;
+    for (const b of this.bonuses) { b.head = 0; b.critical = 0; b.first = 0; }
   }
+
+  /** Called at the start of every round (FIRST STRIKE is per round). */
+  newRound(): void { this.firstStrikeDone = false; }
 
   get frozen(): boolean { return this.hitstop > 0; }
 
@@ -149,7 +161,12 @@ export class CombatManager {
     const airborne = def.y > 0.05;
     const count = def.inCombo ? this.combo[ai] + 1 : 1;
     const scale = Math.max(MAX_COMBO_SCALING_FLOOR, 1 - 0.1 * (count - 1)) * (airborne ? Math.pow(0.85, def.juggle + 1) : 1);
-    return { ...base, kind: 'hit', damage: Math.max(1, Math.round(data.damage * scale)), hitstop: data.hitstop, count };
+    // reference-footage callouts (assumed rules, identical for both fighters): HEAD HIT = a high attack that opens a combo on a standing
+    // opponent, CRITICAL = a counter-hit (the defender was in the startup or active frames of their own attack), FIRST STRIKE = first hit of the round
+    const head = level === 'high' && count === 1 && !airborne;
+    const critical = def.state === 'attack' && def.attackPhase !== 'recovery';
+    const bonus = 1 + (head ? HEAD_HIT_BONUS : 0) + (critical ? CRITICAL_BONUS : 0);
+    return { ...base, kind: 'hit', damage: Math.max(1, Math.round(data.damage * scale * bonus)), hitstop: data.hitstop + (critical ? CRITICAL_HITSTOP : 0), count, head, critical, first: !this.firstStrikeDone };
   }
 
   private apply(r: Resolution): void {
@@ -189,12 +206,16 @@ export class CombatManager {
     }
     const dealt = Math.min(r.damage, def.health), wasHealth = def.health;
     def.takeHit(data, r.damage, r.dx, r.dz);
+    const slumped = !!(def.stats.boss && data.cost && def.health > 0); // a boss crouches, defenceless, after a shadow art (instead of being launched)
+    if (slumped) def.slump();
+    if (r.first) this.firstStrikeDone = true;
+    if (r.head) this.bonuses[ai].head++; if (r.critical) this.bonuses[ai].critical++; if (r.first) this.bonuses[ai].first++;
     att.connected = true;
     att.addEnergy(data.energyGain); def.addEnergy(dealt * 0.02);
     this.damageDealt[ai] += wasHealth - def.health;
     this.combo[ai] = r.count;
     this.maxCombo[ai] = Math.max(this.maxCombo[ai], r.count);
-    this.events.emit('hit', { attackId: data.id, attacker: ai, defender: 1 - ai, damage: dealt, x: r.cx, y: r.cy, z: r.cz, blocked: false, knockdown: data.knockdown || !!data.launch || def.health <= 0, hitstop: data.hitstop });
+    this.events.emit('hit', { attackId: data.id, attacker: ai, defender: 1 - ai, damage: dealt, x: r.cx, y: r.cy, z: r.cz, blocked: false, knockdown: !slumped && (data.knockdown || !!data.launch || def.health <= 0), hitstop: r.hitstop, head: r.head, critical: r.critical, firstStrike: r.first });
     if (r.count > 1) this.events.emit('combo', { owner: ai, count: r.count });
   }
 

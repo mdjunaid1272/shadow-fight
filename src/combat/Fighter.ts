@@ -7,7 +7,8 @@ const JUMP_VY = 0.2;
 const BUFFER_FRAMES = 8;
 const DODGE_FRAMES = 24;
 const DODGE_COOLDOWN = 18;
-const KO_LIE_FRAMES = 45;
+const KO_LIE_FRAMES = 60;      // ~1 s on the floor after a knockdown (reference footage: 1-2 s)
+export const SLUMP_FRAMES = 100;   // a boss slumps for ~1.7 s after a shadow art
 const GETUP_FRAMES = 30;
 export const BODY_RADIUS = 0.32;
 /** Lateral walking speed relative to forward walking. */
@@ -492,6 +493,12 @@ export class Fighter {
 
   /** A hit absorbed by super armour: damage is taken, but the fighter keeps attacking. */
   takeArmorHit(damage: number): void { this.health = Math.max(1, this.health - damage); }
+
+  /** Boss reaction to a shadow art: crouches defenceless on the spot instead of being thrown down. */
+  slump(): void {
+    this.y = 0; this.vy = 0; this.kx = 0; this.kz = 0; this.juggle = 0;
+    this.setState('hitstun'); this.stunFrames = SLUMP_FRAMES; this.stagger = true;
+  }
 
   /** The defender parried: no damage, free to act at once, and light/heavy now performs the counter attack for a short time. */
   parrySuccess(): void {

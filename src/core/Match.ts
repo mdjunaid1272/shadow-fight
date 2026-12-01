@@ -59,7 +59,7 @@ export class Match {
     this.round++;
     this.phase = 'intro'; this.phaseFrames = 0; this.fightCalled = false;
     this.timerFrames = ROUND_SECONDS * SIM_FPS; this.koLoser = -2;
-    this.combat.active = false;
+    this.combat.active = false; this.combat.newRound();
     this.events.emit('roundIntro', { round: this.round });
   }
 

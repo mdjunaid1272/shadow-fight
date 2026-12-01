@@ -356,12 +356,12 @@ export class Screens {
     }
     fsEl.append(fseg); sc.append(fsEl); showStyle(st.fightingStyle); sc.append(fnote);
     const cs = el('div', 'slider', '<span>CAMERA STYLE</span>'); const cseg = el('div', 'seg');
-    for (const [v, label] of [['hybrid', 'HYBRID'], ['calm', 'CALM'], ['dynamic', 'DYNAMIC']] as const) {
+    for (const [v, label] of [['hybrid', 'HYBRID'], ['sideon', 'SIDE-ON'], ['calm', 'CALM'], ['dynamic', 'DYNAMIC']] as const) {
       const b = el('button', st.cameraStyle === v ? 'sel' : '', label);
       b.onclick = () => { st.cameraStyle = v; cseg.querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); c.onChange(); }; cseg.append(b);
     }
     cs.append(cseg); sc.append(cs);
-    sc.append(el('div', 'note', 'Hybrid (default): elevated 3/4 view that follows smoothly and rotates a little with depth movement. Calm: steady side-on view. Dynamic: the livelier older camera with lead room and strong hit kicks.'));
+    sc.append(el('div', 'note', 'Hybrid (default): elevated 3/4 view that follows smoothly and rotates a little with depth movement. Calm: steady side-on view. Dynamic: the livelier older camera with lead room and strong hit kicks. Side-on: a strictly side-on view with a slight downward tilt, like a classic side-view fighter.'));
     slider('CAMERA DISTANCE', st.cameraDistance, 0.8, 1.8, 0.05, (v) => { st.cameraDistance = v; });
     slider('CINEMATIC INTENSITY', st.cinematicIntensity, 0.3, 1.5, 0.05, (v) => { st.cinematicIntensity = v; });
     const cin = el('div', 'slider', '<span>CINEMATIC MOMENTS</span>'); const cb = el('button', 'mini alt', st.cinematics ? 'ON' : 'OFF');

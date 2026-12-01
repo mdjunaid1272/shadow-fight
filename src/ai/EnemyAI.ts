@@ -94,6 +94,17 @@ export class EnemyAI {
   private history: string[] = [];
   private tell = 0; private tellAct: Act | null = null;
   private techPending = false; private techDelay = 0; private willTech = false;
+  private round = 1;
+  /**
+   * Reference footage (V3 24:52 "ENEMY WILL GET STRONGER EACH ROUND"): from round 2 the opponent tightens up - one frame faster to react per
+   * round and a little more combo follow-up. Decision quality only; never damage, health or energy.
+   */
+  setRound(n: number): void {
+    this.round = Math.max(1, Math.min(5, Math.floor(n))); const k = this.round - 1, d = DIFFICULTY[this.difficulty];
+    this.baseCfg = { ...d, reaction: Math.max(2, d.reaction - k), comboSkill: Math.min(1, d.comboSkill + 0.05 * k) };
+    this.cfg = this.baseCfg;
+    if (this.behavior === 'BOSS') this.applyPhase();
+  }
   /** Boss phase 1-3 (always 1 for non-bosses). */
   phase = 1;
   onPhase: ((phase: number) => void) | null = null;

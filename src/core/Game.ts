@@ -21,6 +21,7 @@ import { HUD, type DummyMode } from '../UI/HUD';
 import { applyStyle, normalizeStyle, styleForOpponent, STYLES, STYLE_IDS, type StyleId } from '../combat/Styles';
 import { buildMoveList, onBlockAdvantage } from '../UI/MoveList';
 import { Tutorial, tutorialDone } from './Tutorial';
+import { shadowGradeAmount, shadowGradeDuration, shadowGradeFilter } from './ShadowGrade';
 import { Flow } from './Flow';
 import { Match } from './Match';
 import { VFX } from './VFX';
@@ -44,6 +45,8 @@ export interface StartOpts {
 export interface MatchSummary {
   won: boolean; wins: [number, number]; durationSec: number; maxCombo: number; damage: number;
   specials: number; perfectDodges: number; perfectRounds: number; playerHealthFrac: number;
+  /** reference-footage callouts the player landed this match */
+  headHits?: number; criticals?: number; firstStrikes?: number;
 }
 
 export type { DummyMode };
@@ -321,7 +324,7 @@ export class Game {
     const eStats = applyStyle(base[1].stats, eStyle);
     const defs: [CharacterDef, CharacterDef] = [
       { ...base[0], palette: this.paletteFor(base[0], true, o), stats: practice ? { ...pStats, maxHealth: PRACTICE_HEALTH } : pStats },
-      { ...base[1], name: o?.enemyName ?? base[1].name, palette: this.paletteFor(base[1], false, o), stats: { ...eStats, maxHealth: practice ? PRACTICE_HEALTH : Math.round(eStats.maxHealth * (o?.healthMult ?? 1)) } },
+      { ...base[1], name: o?.enemyName ?? base[1].name, palette: this.paletteFor(base[1], false, o), stats: { ...eStats, boss: !!o?.boss && !practice, maxHealth: practice ? PRACTICE_HEALTH : Math.round(eStats.maxHealth * (o?.healthMult ?? 1)) } },
     ];
     this.defs = defs;
     this.fighters = [new Fighter(defs[0].stats, this.arena.bounds), new Fighter(defs[1].stats, this.arena.bounds)];
@@ -356,8 +359,13 @@ export class Game {
         if (this.cinematics) this.cam.zoomPulse(-0.04, 0.2, 0.06, 0.4);
         return;
       }
-      const att = this.fighters[h.attacker], def = this.fighters[h.defender];
-      let dx = def.x - att.x, dz = def.z - att.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      if (!h.blocked) { // orange callouts beside the attacker's side (reference footage), critical hits add an orange starburst
+        const side = h.attacker as 0 | 1;
+        if (h.firstStrike) this.hud.showCallout('FIRST STRIKE', side);
+        if (h.critical) { this.hud.showCallout('CRITICAL', side); this.fx.burst(h.x, h.y, h.z, 0xffa030, false); this.cam.addShake(0.08); }
+        if (h.head) this.hud.showCallout('HEAD HIT', side);
+      }
+      const att = this.fighters[h.attacker], def = this.fighters[h.defender];      let dx = def.x - att.x, dz = def.z - att.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
       this.fx.hit({ x: h.x, y: h.y, z: h.z, dx, dz, color: this.defs[h.attacker].palette.glow, strength: h.damage / 110, blocked: h.blocked, knockdown: h.knockdown });
       this.cam.addShake(h.blocked ? 0.06 : h.knockdown ? 0.3 : 0.14);
       this.cam.kick(dx, h.blocked ? 0.15 : h.knockdown ? 0.8 : 0.45); // small impulse along the blow's direction
@@ -393,10 +401,11 @@ export class Game {
       if (s.who === 0) this.counters.specials++;
       if (s.who === 0 && this.opts?.practice && (s.id === 'special' || s.id === 'ultimate')) this.tutorial.note(ult ? 'ultimate' : 'special');
       this.audio.play(ult ? 'ultimate' : 'special');
+      if (this.cinematics) this.startGrade(ult ? 1.6 : 0.8); // shadow-ability look from the reference footage
       this.fx.burst(s.x, s.y, s.z, this.defs[s.who].palette.glow, ult);
       this.cam.addShake(ult ? 0.2 : 0.1);
       if (ult && this.cinematics) { this.cam.cinematic(this.fighters[s.who], 1.3, 1, { zoom: Math.min(0.14, 0.09 * this.cineIntensity) }); this.slowMo(0.5, 0.7); this.hud.letterbox(1.5); this.cam.zoomPulse(-0.12, 0.9, 0.25, 0.9); }
-      else if (!ult && this.cinematics) { this.cam.cinematic(this.fighters[s.who], 0.7, 0.3); this.cam.zoomPulse(-0.07, 0.35, 0.12, 0.5); } // a gentle pan toward the attacker
+      else if (!ult && this.cinematics) { this.cam.cinematic(this.fighters[s.who], 0.7, 0.3); this.cam.zoomPulse(-0.07, 0.35, 0.12, 0.5); this.hud.letterbox(0.9); } // a gentle pan toward the attacker
       if (s.who === 0) { // banner: the character's named ability, or the move's own name (style moves, directional shadow arts)
         const own = this.fighters[0].stats.attacks[s.id]?.name;
         this.hud.showBanner((s.id === 'special' || s.id === 'ultimate' || !own ? this.defs[0].abilities[ult ? 1 : 0] : own).toUpperCase(), '', 0.8);
@@ -421,10 +430,11 @@ export class Game {
     });
     ev.on('grab', ({ attacker }) => { const f = this.fighters[attacker]; this.audio.play('impact_kick', { rate: 0.8 }); this.fx.dust(f.x, f.z, 5, 0.2, 0.8); });
     ev.on('tech', ({ who }) => { this.audio.play('dodge'); if (who === 0) { this.hud.showBanner('TECH', '', 0.5); this.trainStats.techs++; this.updateTrainingInfo(); } });
-    ev.on('combo', ({ owner, count }) => { if (count >= 4 && count % 4 === 0 && this.cinematics) { this.slowMo(0.5, 0.22); this.cam.zoomPulse(-0.05, 0.25, 0.08, 0.4); } /* combo milestone */ if (owner === 0) { this.hud.showCombo(count); if (this.opts?.practice && count >= 3) this.tutorial.note('combo'); if (this.opts?.practice) { this.trainingCombo.last = count; this.trainingCombo.best = Math.max(this.trainingCombo.best, count); this.updateTrainingInfo(); } } });
-    ev.on('comboEnd', ({ owner }) => { if (owner === 0) { setTimeout(() => this.hud.hideCombo(), 600); if (this.opts?.practice) { this.trainingCombo.hits = 0; this.trainingCombo.damage = 0; } } });
+    ev.on('combo', ({ owner, count }) => { if (count >= 4 && count % 4 === 0 && this.cinematics) { this.slowMo(0.5, 0.22); this.cam.zoomPulse(-0.05, 0.25, 0.08, 0.4); } /* combo milestone */ this.hud.showCombo(count, owner as 0 | 1); if (owner === 0) { if (this.opts?.practice && count >= 3) this.tutorial.note('combo'); if (this.opts?.practice) { this.trainingCombo.last = count; this.trainingCombo.best = Math.max(this.trainingCombo.best, count); this.updateTrainingInfo(); } } });
+    ev.on('comboEnd', ({ owner }) => { setTimeout(() => this.hud.hideCombo(), 600); if (owner === 0) { if (this.opts?.practice) { this.trainingCombo.hits = 0; this.trainingCombo.damage = 0; } } });
 
     this.match.events.on('roundIntro', ({ round }) => {
+      if (!this.opts?.practice) this.ai.setRound(round); // the opponent tightens up each round (decisions only)
       this.resetRound();
       this.cam.intro();
       this.setControlsEnabled(false);
@@ -451,6 +461,7 @@ export class Game {
       this.onMatchEnd({
         won: winner === 0, wins, durationSec: this.match.durationFrames / 60, maxCombo: this.combat.maxCombo[0], damage: this.combat.damageDealt[0],
         specials: this.counters.specials, perfectDodges: this.counters.perfectDodges, perfectRounds: this.counters.perfectRounds,
+        headHits: this.combat.bonuses[0].head, criticals: this.combat.bonuses[0].critical, firstStrikes: this.combat.bonuses[0].first,
         playerHealthFrac: p.health / p.stats.maxHealth,
       });
     });
@@ -469,6 +480,17 @@ export class Game {
     if (style === 'iron') { this.cam.lowAngle(0.4, 0.8); this.cam.zoomPulse(-0.06, 0.5, 0.25, 0.5); this.cam.addShake(0.08); }
     else if (style === 'wind') { this.cam.cinematic(f, 0.9, 0.5, { orbit: 0.7 }); this.cam.roll(-3 * dir, 0.8); this.cam.zoomPulse(0.04, 0.5, 0.2, 0.5); }
     else { this.cam.roll(5 * dir, 0.6); this.cam.zoomPulse(-0.08, 0.4, 0.15, 0.4); this.slowMo(0.65, 0.22); }
+  }
+
+  /** Shadow-ability colour treatment: desaturate + cool the canvas for a moment (skipped on LOW quality). */
+  private gradeT = -1; private gradeHold = 0;
+  private startGrade(hold: number): void { if (this.save.profile.settings.quality === 'low') return; this.gradeT = 0; this.gradeHold = hold; }
+  private updateGrade(dt: number): void {
+    if (this.gradeT < 0) return;
+    this.gradeT += dt;
+    const el = this.renderer.domElement;
+    if (this.gradeT >= shadowGradeDuration(this.gradeHold)) { this.gradeT = -1; el.style.filter = ''; return; }
+    el.style.filter = shadowGradeFilter(shadowGradeAmount(this.gradeT, this.gradeHold));
   }
 
   private updateTrainingInfo(): void {
@@ -592,6 +614,7 @@ export class Game {
     this.last = now; this.time += rawDt;
     // slow motion (ultimates, KO, perfect dodge): eases in/out, scales sim + animation + particles but not camera/UI
     this.slowLeft = Math.max(0, this.slowLeft - rawDt);
+    this.updateGrade(rawDt);
     this.timeScale += ((this.slowLeft > 0 ? this.slowScale : 1) - this.timeScale) * (1 - Math.exp(-10 * rawDt));
     const gdt = rawDt * this.timeScale;
     this.acc += gdt * this.simSpeed;

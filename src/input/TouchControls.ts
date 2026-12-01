@@ -4,6 +4,15 @@ import type { InputSource } from './InputSource';
 type Action = Button | 'jump' | 'dodge' | 'crouch';
 interface BtnDef { action: Action; label: string; cls: string }
 
+// Original line icons for the four primary buttons (fist / foot / swirl / blade), drawn as inline SVG.
+const ICONS: Record<string, string> = {
+  light: '<path d="M7 11V7a2 2 0 014 0v1a2 2 0 014 0v1a2 2 0 014 1v5c0 4-3 6-6 6h-1c-3 0-5-2-6-5l-1-3a1.6 1.6 0 013-1z"/>',
+  kick: '<path d="M6 4l3 8-3 7h6l2-5 5 1 2-3-6-1-2-7z"/>',
+  special: '<path d="M12 3a9 9 0 019 9M12 7a5 5 0 015 5M12 21a9 9 0 01-9-9M12 17a5 5 0 01-5-5"/><circle cx="12" cy="12" r="1.6"/>',
+  heavy: '<path d="M5 19L17 5l2 2L7 21zM14 4l6 6M4 20l3-1"/>',
+};
+const svg = (p: string): string => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
 const BUTTONS: BtnDef[] = [
   { action: 'light', label: 'LIGHT', cls: 'light' },
   { action: 'heavy', label: 'HEAVY', cls: 'heavy' },
@@ -44,6 +53,8 @@ export class TouchControls implements InputSource {
   private base = document.createElement('div');
   private thumb = document.createElement('div');
   private scale = 1;
+  private btnEls: Record<string, HTMLElement> = {};
+  private readyKey = '';
 
   constructor(parent: HTMLElement) {
     this.root.className = 'touch';
@@ -51,7 +62,7 @@ export class TouchControls implements InputSource {
     this.root.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
     const zone = document.createElement('div'); zone.className = 'touch-stick-zone';
-    this.base.className = 'stick-base'; this.thumb.className = 'stick-thumb'; this.base.append(this.thumb); zone.append(this.base);
+    this.base.className = 'stick-base'; this.thumb.className = 'stick-thumb'; this.base.innerHTML = '<b class="ch l">«</b><b class="ch r">»</b><b class="ch u">«</b><b class="ch d">»</b>'; this.base.append(this.thumb); zone.append(this.base);
     zone.addEventListener('pointerdown', this.stickDown);
     zone.addEventListener('pointermove', this.stickMove);
     zone.addEventListener('pointerup', this.stickUp);
@@ -60,7 +71,7 @@ export class TouchControls implements InputSource {
 
     const pad = document.createElement('div'); pad.className = 'touch-buttons';
     for (const b of BUTTONS) {
-      const el = document.createElement('button'); el.className = `tbtn ${b.cls}`; el.textContent = b.label; el.type = 'button';
+      const el = document.createElement('button'); el.className = `tbtn ${b.cls}`; if (ICONS[b.cls]) { el.innerHTML = svg(ICONS[b.cls]); el.setAttribute('aria-label', b.label); } else el.textContent = b.label; el.type = 'button'; this.btnEls[b.cls] = el;
       el.addEventListener('pointerdown', (e) => this.btnDown(e, b.action, el));
       const up = (e: PointerEvent) => this.btnUp(e, el);
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
@@ -83,6 +94,12 @@ export class TouchControls implements InputSource {
     try { localStorage.setItem(SCALE_KEY, String(this.scale)); } catch { /* ignore */ }
   }
 
+  /** Glow the special / style / ultimate buttons while the fighter can afford them (reference UI). */
+  setReady(f: readonly boolean[]): void {
+    const key = f.slice(0, 3).join(); if (key === this.readyKey) return; this.readyKey = key;
+    (['special', 'style', 'ultimate'] as const).forEach((c, i) => this.btnEls[c]?.classList.toggle('ready', f[i]));
+  }
+
   show(v: boolean): void { this.root.style.display = v ? '' : 'none'; }
 
   // ---- joystick
@@ -101,10 +118,11 @@ export class TouchControls implements InputSource {
     if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
     this.stick.x = dx / max; this.stick.y = dy / max;
     this.thumb.style.transform = `translate(${dx}px, ${dy}px)`;
+    const b = this.base.classList; b.toggle('gl', this.stick.x < -0.3); b.toggle('gr', this.stick.x > 0.3); b.toggle('gu', this.stick.y < -0.3); b.toggle('gd', this.stick.y > 0.3);
   };
   private stickUp = (e: PointerEvent): void => {
     if (e.pointerId !== this.stick.id) return;
-    this.stick.id = -1; this.stick.x = this.stick.y = 0; this.thumb.style.transform = ''; this.jumpArmed = true;
+    this.stick.id = -1; this.stick.x = this.stick.y = 0; this.thumb.style.transform = ''; this.jumpArmed = true; this.base.classList.remove('gl', 'gr', 'gu', 'gd');
   };
 
   // ---- buttons

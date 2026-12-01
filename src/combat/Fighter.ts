@@ -119,6 +119,12 @@ export class Fighter {
   get crouching(): boolean { return this.state === 'crouch'; }
   /** A fresh guard would open a parry window right now (the controller - human or AI - may read its own fighter's state). */
   get canParry(): boolean { return this.parryCooldown === 0 && this.parryWindow === 0; }
+  /** HUD lamps: can the fighter afford [special, style move, ultimate] right now (+ parry ready). Display only. */
+  abilityReady(): [boolean, boolean, boolean, boolean] {
+    const at = this.stats.attacks, cost = (id: string) => at[id]?.cost ?? Infinity;
+    const st = this.stats.style, styled = !!st && st !== 'classic';
+    return [this.energy >= cost('special'), styled && this.energy >= cost(`${st}_a`), this.energy >= cost('ultimate'), this.canParry];
+  }
   /** Frames until the current attack has fully finished (0 when not attacking). */
   get attackRemaining(): number { const a = this.attack; return this.state === 'attack' && a ? Math.max(0, a.startup + a.active + a.recovery - this.attackFrame) : 0; }
   get grounded(): boolean { return this.y <= 0.0001; }

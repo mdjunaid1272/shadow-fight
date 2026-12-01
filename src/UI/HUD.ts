@@ -22,7 +22,7 @@ const DUMMY_LEVELS = ['EASY', 'NORMAL', 'HARD'] as const;
 /** DOM battle HUD, character select and result screen. Contains no game logic. */
 export class HUD {
   readonly root = el('div', 'hud');
-  private bars: Array<{ fill: HTMLElement; lag: HTMLElement; bar: HTMLElement; energy: HTMLElement; efill: HTMLElement; guard: HTMLElement; gfill: HTMLElement; pips: HTMLElement[] }> = [];
+  private bars: Array<{ fill: HTMLElement; lag: HTMLElement; bar: HTMLElement; energy: HTMLElement; efill: HTMLElement; guard: HTMLElement; gfill: HTMLElement; dia: HTMLElement; pips: HTMLElement[] }> = [];
   private timer = el('div', 'timer', '60');
   private combo = el('div', 'combo');
   private calloutL = el('div', 'callouts left'); private calloutR = el('div', 'callouts right');
@@ -61,16 +61,20 @@ export class HUD {
     const top = el('div', 'hud-top');
     for (let i = 0; i < 2; i++) {
       const box = el('div', 'fighter-hud' + (i ? ' right' : ''));
-      const nameEl = el('div', 'name'); this.nameEls.push(nameEl); box.append(nameEl);
+      const nameEl = el('div', 'name'); this.nameEls.push(nameEl);
+      // ability diamond (reference UI): four lamps - special, style move, ultimate, parry - lit while that action is available
+      const dia = el('div', 'diamond', '<i></i><i></i><i></i><i></i>'); dia.title = 'Ready: special / style move / ultimate / parry';
+      const nameRow = el('div', 'namerow'); if (i === 0) nameRow.append(dia, nameEl); else nameRow.append(nameEl, dia);
+      box.append(nameRow);
       const bar = el('div', 'bar'); const lag = el('div', 'lag'); const fill = el('div', 'fill');
       bar.append(lag, fill); box.append(bar);
       const energy = el('div', 'energy'); const efill = el('div', 'fill'); energy.append(efill); box.append(energy);
       const guard = el('div', 'guard'); const gfill = el('div', 'fill'); guard.append(gfill); box.append(guard);
       const pips = [el('div', 'pip'), el('div', 'pip')];
       const rp = el('div', 'round-pips'); rp.style.cssText = `margin-top:8px;${i ? 'justify-content:flex-end' : ''}`; rp.append(...pips); box.append(rp);
-      this.bars.push({ fill, lag, bar, energy, efill, guard, gfill, pips });
+      this.bars.push({ fill, lag, bar, energy, efill, guard, gfill, dia, pips });
       top.append(box);
-      if (i === 0) { const c = el('div', 'center'); c.append(this.timer, this.modeTag); top.append(c); }
+      if (i === 0) { const c = el('div', 'center'); c.append(this.pauseBtn, this.timer, this.modeTag); top.append(c); } // pause button above the timer, top centre (reference UI)
     }
     this.setNames(names);
     this.muteBtn.onclick = () => { this.setMuteLabel(this.onMute()); };
@@ -100,7 +104,7 @@ export class HUD {
     this.training.append(dm, ai, this.myStyleBtn, moves, tut, reset, exit);
 
     const hint = el('div', 'hint', '<b>A/D</b>move <b>W</b>jump <b>Hold back</b>block (tap = parry) <b>C</b>crouch <b>G</b>grab <b>B</b>style move <b>S/Shift</b>walk around <b>Q/E</b>sidestep <b>J</b>light <b>K</b>heavy <b>L</b>kick <b>U</b>special <b>+direction</b>more moves <b>I</b>ultimate <b>Esc</b>pause');
-    this.root.append(this.letterEl, top, this.combo, this.calloutL, this.calloutR, this.banner, hint, this.fps, this.perf, this.camDbg, this.muteBtn, this.pauseBtn, this.training, this.tutorialEl);
+    this.root.append(this.letterEl, top, this.combo, this.calloutL, this.calloutR, this.banner, hint, this.fps, this.perf, this.camDbg, this.muteBtn, this.training, this.tutorialEl);
     parent.append(this.root, this.select, this.result, this.movesEl);
   }
 
@@ -141,6 +145,10 @@ export class HUD {
     const b = this.bars[i]; b.gfill.style.width = `${Math.min(100, v)}%`;
     b.guard.classList.toggle('hot', v >= 70); b.guard.classList.toggle('broken', broken);
   }
+  /** Light the four ability lamps for fighter i: [special, style move, ultimate, parry]. */
+  setAbilities(i: 0 | 1, flags: [boolean, boolean, boolean, boolean]): void {
+    const kids = this.bars[i].dia.children; for (let k = 0; k < 4; k++) kids[k].classList.toggle('on', flags[k]);
+  }
   setTimer(sec: number, infinite = false): void {
     const s = Math.max(0, Math.ceil(sec)); this.timer.textContent = infinite ? '∞' : String(s); this.timer.classList.toggle('low', !infinite && s <= 10);
   }
@@ -173,10 +181,10 @@ export class HUD {
 
   /** Real-time housekeeping for transient UI (banner/combo fade). */
   /** Cinematic black bars for `seconds` (ultimates, KO). Purely visual. */
-  letterbox(seconds: number): void { this.letterT = Math.max(this.letterT, seconds); this.letterEl.classList.add('on'); }
+  letterbox(seconds: number): void { this.letterT = Math.max(this.letterT, seconds); this.letterEl.classList.add('on'); document.body.classList.add('cine'); /* touch controls fade during cinematic moments */ }
 
   tick(dt: number): void {
-    if (this.letterT > 0 && (this.letterT -= dt) <= 0) this.letterEl.classList.remove('on');
+    if (this.letterT > 0 && (this.letterT -= dt) <= 0) { this.letterEl.classList.remove('on'); document.body.classList.remove('cine'); }
     if (this.bannerTimer > 0 && (this.bannerTimer -= dt) <= 0) this.banner.classList.remove('on');
     if (this.comboTimer > 0 && (this.comboTimer -= dt) <= 0) this.hideCombo();
   }

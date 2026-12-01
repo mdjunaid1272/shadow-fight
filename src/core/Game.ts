@@ -456,6 +456,7 @@ export class Game {
     });
     this.match.events.on('matchEnd', ({ winner, wins }) => {
       this.touch?.show(false);
+      if (!this.opts?.practice) this.hud.showBanner(winner === 0 ? 'YOU WIN!' : winner === 1 ? 'YOU LOSE!' : 'DRAW', '', 2.2);
       this.audio.stopMusic(); this.audio.play(winner === 0 ? 'victory' : 'defeat');
       const p = this.fighters[0];
       this.onMatchEnd({
@@ -647,6 +648,8 @@ export class Game {
     this.hud.setHealth(0, practice ? 1 : p.health / p.stats.maxHealth); this.hud.setHealth(1, practice ? 1 : e.health / e.stats.maxHealth);
     this.hud.setEnergy(0, p.energy); this.hud.setEnergy(1, e.energy);
     this.hud.setGuard(0, p.guard, p.guardBroken); this.hud.setGuard(1, e.guard, e.guardBroken);
+    this.hud.setAbilities(0, p.abilityReady()); this.hud.setAbilities(1, e.abilityReady());
+    this.touch?.setReady(p.abilityReady());
     this.hud.setTimer(this.match.timerSeconds, practice);
     this.hud.tick(rawDt);
     this.adaptResolution(rawDt);

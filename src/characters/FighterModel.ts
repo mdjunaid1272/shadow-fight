@@ -6,8 +6,7 @@ import { LayeredAnimator, type LayerPlan } from './AnimationLayers';
 import type { GltfAvatar } from './GltfAvatar';
 import { Fighter } from '../combat/Fighter';
 import type { CharacterDef } from './CharacterData';
-import { buildFighterBody, type Swayer } from './FighterBody';
-import { PaintedRonin } from './PaintedRonin';
+import { buildFighterBody } from './FighterBody';
 
 /**
  * Temporary articulated stylized warrior (procedural, no cubes as limbs).
@@ -29,14 +28,6 @@ export class FighterModel {
   /** Base / upper-body / lower-body layers over the pose controller (see AnimationLayers.ts). */
   readonly layers = new LayeredAnimator(this.anim);
   private lastPos = { x: NaN, z: NaN };
-  /** Ronin can be drawn as a painted 2.5D sprite (PaintedRonin.ts) instead of the 3D body; set from Settings. */
-  static roninArt: 'painted' | 'model' = 'painted';
-  /** Camera used to pick the painted view and billboard it (set by Game). */
-  static viewCamera: THREE.Camera | null = null;
-  private painted: PaintedRonin | null = null;
-  private sway: Swayer[] = [];
-  private swayT = 0;
-  private swaySpeed = 0;
   private bladeBase = new THREE.Object3D();
   private bladeTip = new THREE.Object3D();
   private trail: WeaponTrail;
@@ -52,9 +43,6 @@ export class FighterModel {
     registerClips(this.anim, def);
     this.trail = new WeaponTrail(scene, def.palette.glow);
     this.root.add(this.tilt);
-    if (def.id === 'ronin' && FighterModel.roninArt === 'painted' && typeof document !== 'undefined') {
-      this.painted = new PaintedRonin(); this.root.add(this.painted.group, this.painted.groundShadow); this.tilt.visible = false;
-    }
     scene.add(this.root);
   }
 
@@ -62,7 +50,7 @@ export class FighterModel {
   private build(def: CharacterDef): void {
     const out = buildFighterBody(this.tilt, { id: def.id, palette: def.palette, weapon: def.weapon, glowBoost: this.glowBoost, setTrail: (g, base, tip) => this.setTrail(g, base, tip) });
     Object.assign(this.joints, out.joints);
-    this.disposables.push(...out.disposables); this.sway = out.sway;
+    this.disposables.push(...out.disposables);
     for (const j of JOINTS) if (!this.joints[j]) throw new Error(`rig missing joint ${j}`);
   }
   private setTrail(g: THREE.Object3D, base: number, tip: number): void {
@@ -112,14 +100,12 @@ export class FighterModel {
       if (Math.hypot(dx, dz) / dt > 0.6) move = dx * f.fx + dz * f.fz >= 0 ? 1 : -1;
     }
     this.lastPos.x = f.x; this.lastPos.z = f.z;
-    this.animateSway(frozen ? 0 : dt, move);
     this.root.position.set(f.x, f.y, f.z);
     this.root.rotation.y = Math.atan2(f.fx, f.fz);
     let clip = FighterModel.clipFor(f);
     if (clip === 'WALK' && backward) clip = 'BACKWARD';
     const frameOf = f.state === 'attack' ? f.attackFrame : f.stateFrame;
     const plan: LayerPlan = { base: { clip, frame: frameOf } };
-    if (this.painted) { this.painted.update(frozen ? 0 : dt, f, this.root.rotation.y, FighterModel.viewCamera, move); return; }
     if (move !== 0 && (clip === 'BLOCK' || clip === 'PARRY')) plan.lower = { clip: move > 0 ? 'WALK' : 'BACKWARD', frame: frameOf };
     if (this.avatar && !this.avatar.hasClips) { // rigged GLB without clips: drive its bones from the procedural poses
       const frame = f.state === 'attack' ? f.attackFrame : f.stateFrame;
@@ -139,18 +125,6 @@ export class FighterModel {
     this.trail.update(this.bladeBase, this.bladeTip, f.state === 'attack' && f.attackPhase !== 'recovery' && f.attackFrame > (f.attack?.startup ?? 0) * 0.5);
   }
 
-  /** Sway the scarf tails and ponytail: idle flutter, streaming backward while running, flung by quick moves. */
-  private animateSway(dt: number, move: number): void {
-    if (!this.sway.length) return;
-    this.swayT += dt;
-    this.swaySpeed += (Math.abs(move) - this.swaySpeed) * Math.min(1, dt * 6);
-    for (const s of this.sway) {
-      const flutter = Math.sin(this.swayT * s.freq * 2.4 + s.phase) * s.amp;
-      s.g.rotation.x = flutter * (1 + this.swaySpeed * 1.4) + this.swaySpeed * s.lean * 0.5;
-      s.g.rotation.z = Math.cos(this.swayT * s.freq * 1.7 + s.phase) * s.amp * 0.5;
-    }
-  }
-
   private apply(p: Pose): void {
     JOINTS.forEach((j, i) => this.joints[j].rotation.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
     this.tilt.position.y = p[IDX_ROOTY];
@@ -160,7 +134,7 @@ export class FighterModel {
 
   dispose(scene: THREE.Scene): void {
     scene.remove(this.root);
-    this.avatar?.dispose(); this.painted?.dispose();
+    this.avatar?.dispose();
     this.trail.dispose(scene);
     this.disposables.forEach((d) => d.dispose());
   }

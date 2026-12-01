@@ -199,7 +199,6 @@ export class Game {
     Object.assign(this.cam.tuning, tuningFor(normalizeCameraStyle(s.cameraStyle), s.cinematicIntensity, s.cameraDistance));
     this.cinematics = s.cinematics; this.cineIntensity = s.cinematicIntensity;
     this.playerStyle = normalizeStyle(s.fightingStyle);
-    FighterModel.roninArt = s.roninArt === 'model' ? 'model' : 'painted'; FighterModel.viewCamera = this.cam.camera;
     this.cam.setLimits(this.arena.cameraLimits ?? {});
     this.touch?.setScale(s.touchScale);
     if (!s.perfOverlay) this.hud.setPerf(null);

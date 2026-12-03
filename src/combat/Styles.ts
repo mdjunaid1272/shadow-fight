@@ -16,7 +16,7 @@ export interface StyleInfo { id: StyleId; name: string; tagline: string; traits:
 export const STYLES: Record<StyleId, StyleInfo> = {
   classic: { id: 'classic', name: 'CLASSIC', tagline: 'The fighter exactly as designed.', traits: ['No modifiers'] },
   iron: { id: 'iron', name: 'IRON', tagline: 'Armoured bruiser. Wades through light hits and breaks guards.', traits: ['Super armour on heavy moves', 'Guard holds 20% longer', '+3% health, slower walking and jabs', 'Heavy hits +6% damage'] },
-  wind: { id: 'wind', name: 'WIND', tagline: 'Acrobat. Lives in the air and never stays still.', traits: ['Double jump', 'Longer, safer sidestep', 'Air attacks +12% damage', 'Lighter hits, -2% health'] },
+  wind: { id: 'wind', name: 'WIND', tagline: 'Acrobat. Lives in the air and never stays still.', traits: ['Double jump', 'Air attacks +12% damage', 'Lighter hits, -2% health'] },
   shadow: { id: 'shadow', name: 'SHADOW', tagline: 'Energy master. Cheap shadow arts and reach no one else has.', traits: ['Shadow energy +50%', 'Shadow arts cost 25% less and hit 12% harder', 'Long-range and phasing moves'] },
 };
 

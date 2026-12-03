@@ -86,7 +86,7 @@ export class HUD {
     this.training.append(this.trainingInfo);
     const dm = el('div', 'dm', '<small>DUMMY</small>');
     // dummy behaviours: passive stances, and drills (PARRY: slow single hits, DODGE: telegraphed specials, THROW: grab attempts)
-    for (const [label, mode] of [['IDLE', 'idle'], ['BLOCK', 'block'], ['DUCK', 'crouch'], ['ATTACK', 'attack'], ['PARRY', 'parry'], ['DODGE', 'dodge'], ['THROW', 'throw'], ['AI', 'ai']] as const) {
+    for (const [label, mode] of [['IDLE', 'idle'], ['BLOCK', 'block'], ['DUCK', 'crouch'], ['ATTACK', 'attack'], ['PARRY', 'parry'], ['THROW', 'throw'], ['AI', 'ai']] as const) {
       const b = el('button', 'tbtn2', label); b.onclick = () => { dm.querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); this.onDummy(mode); };
       if (mode === 'idle') b.classList.add('sel');
       dm.append(b);

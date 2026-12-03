@@ -5,6 +5,8 @@ export interface ArenaBounds { x: number; z: number }
 const GRAVITY = 0.014;
 const JUMP_VY = 0.2;
 const BUFFER_FRAMES = 8;
+/** Game-wide switches. The sidestep / dodge (Q/E, touch DODGE) is OFF for both players and the AI; the machinery stays so it can be re-enabled. */
+export const features = { dodge: false };
 const DODGE_FRAMES = 24;
 const DODGE_COOLDOWN = 18;
 const KO_LIE_FRAMES = 60;      // ~1 s on the floor after a knockdown (reference footage: 1-2 s)
@@ -255,7 +257,7 @@ export class Fighter {
         return;
       }
     }
-    if (inp.dodge !== 0 && this.dodgeCooldown === 0) {
+    if (features.dodge && inp.dodge !== 0 && this.dodgeCooldown === 0) {
       this.dodgeDir = inp.dodge; this.setState('dodge'); this.dodgeCooldown = DODGE_FRAMES + DODGE_COOLDOWN; return;
     }
     const side = Math.max(-1, Math.min(1, inp.side ?? 0));

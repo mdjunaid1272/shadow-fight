@@ -1,4 +1,4 @@
-import type { Fighter } from '../combat/Fighter';
+import { features, type Fighter } from '../combat/Fighter';
 import { emptyInput, type AttackData, type Button, type FighterInput } from '../combat/types';
 
 export type Difficulty = 'EASY' | 'NORMAL' | 'HARD';
@@ -155,11 +155,11 @@ export class EnemyAI {
     const remaining = atk.startup - opp.attackFrame;
     const level = atk.level ?? 'mid';
     if (atk.grab) { // throws: sidestep or hit first; otherwise tech it later
-      if (this.rng() < this.cfg.dodgeSkill + 0.25 * this.cfg.techSkill) inp.dodge = this.rng() < 0.5 ? 1 : -1;
+      if (features.dodge && this.rng() < this.cfg.dodgeSkill + 0.25 * this.cfg.techSkill) inp.dodge = this.rng() < 0.5 ? 1 : -1;
       return;
     }
     if (this.rng() >= this.cfg.blockSkill * this.beh.defense) return; // missed the read: takes the hit
-    if (this.rng() < this.cfg.dodgeSkill) { inp.dodge = this.rng() < 0.5 ? 1 : -1; this.count('dodge'); return; }
+    if (features.dodge && this.rng() < this.cfg.dodgeSkill) { inp.dodge = this.rng() < 0.5 ? 1 : -1; this.count('dodge'); return; }
     if (remaining >= 3 && me.canParry && this.rng() < this.cfg.parrySkill * this.beh.parry && !me.crouching) {
       // pull back so the hit lands inside the parry window: aim 3 frames before impact, with human timing error
       this.parryDelay = Math.max(0, remaining - 3 + Math.round((this.rng() * 2 - 1) * this.cfg.parryError));
@@ -291,7 +291,7 @@ export class EnemyAI {
     }
     // Cornered: sidestep out instead of getting stuck against the wall.
     const edge = me.bounds.x - 0.6;
-    if (Math.abs(me.x) > edge && dist < 1.6 && me.neutral && this.rng() < 0.02) inp.dodge = this.rng() < 0.5 ? 1 : -1;
+    if (features.dodge && Math.abs(me.x) > edge && dist < 1.6 && me.neutral && this.rng() < 0.02) inp.dodge = this.rng() < 0.5 ? 1 : -1;
     return inp;
   }
 

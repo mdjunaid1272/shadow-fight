@@ -1,6 +1,6 @@
 import { RONIN } from '../src/combat/AttackData';
 import { CombatManager } from '../src/combat/CombatManager';
-import { Fighter } from '../src/combat/Fighter';
+import { Fighter, features } from '../src/combat/Fighter';
 import { emptyInput, type AttackData, type Button, type FighterInput } from '../src/combat/types';
 import { EnemyAI, type Behavior, type Difficulty } from '../src/ai/EnemyAI';
 import { CHARACTERS, getCharacter } from '../src/characters/CharacterData';
@@ -34,9 +34,10 @@ const press = (...p: Button[]): FighterInput => ({ ...emptyInput(), pressed: p }
 // 3. sidestep evades
 {
   const { a, b, cm } = mk(); let hits = 0; cm.events.on('hit', () => hits++);
+  features.dodge = true; // the dodge is switched off in the game; its mechanics are still tested with it on
   cm.step([press('heavy'), { ...emptyInput(), dodge: 1 }]);
   for (let i = 0; i < 60; i++) cm.step([emptyInput(), emptyInput()]);
-  ok(hits === 0, `dodging defender evades heavy (hits=${hits}, hp=${b.health})`);
+  ok(hits === 0, `dodging defender evades heavy (hits=${hits}, hp=${b.health})`); features.dodge = false;
 }
 // 4. block reduces damage
 {
@@ -93,8 +94,9 @@ const press = (...p: Button[]): FighterInput => ({ ...emptyInput(), pressed: p }
   const { a, b, cm } = mk(); a.reset(-2.0, 0, 1); b.reset(1.0, 0, -1); a.energy = 100; let hits = 0; cm.events.on('hit', () => hits++);
   cm.step([press('special'), emptyInput()]);
   for (let i = 0; i < 6; i++) cm.step([emptyInput(), emptyInput()]);
+  features.dodge = true;
   for (let i = 0; i < 80; i++) cm.step([emptyInput(), i === 0 ? { ...emptyInput(), dodge: 1 } : emptyInput()]);
-  ok(hits === 0 || b.health > 860, `special can be avoided by sidestep (hits=${hits}, hp=${b.health})`);
+  ok(hits === 0 || b.health > 860, `special can be avoided by sidestep (hits=${hits}, hp=${b.health})`); features.dodge = false;
 }
 {
   const { a, b, cm } = mk(); a.reset(-2.0, 0, 1); b.reset(1.0, 0, -1); a.energy = 100;
@@ -527,8 +529,8 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
   { // a jumping or dodging fighter cannot be grabbed
     const { b, cm } = mk(); b.x = 0.4; const e = evs(cm); cm.step([press('grab'), { ...emptyInput(), jump: true }]); run(cm, 30);
     ok(e.grab === 0 && b.health === MAXHP, 'T4 airborne fighters cannot be thrown');
-    const d = mk(); d.b.x = 0.4; const e2 = evs(d.cm); d.cm.step([idle(), { ...emptyInput(), dodge: 1 }]); run(d.cm, 4); d.cm.step([press('grab'), idle()]); run(d.cm, 30);
-    ok(e2.grab === 0, 'T4 a dodging fighter cannot be thrown');
+    features.dodge = true; const d = mk(); d.b.x = 0.4; const e2 = evs(d.cm); d.cm.step([idle(), { ...emptyInput(), dodge: 1 }]); run(d.cm, 4); d.cm.step([press('grab'), idle()]); run(d.cm, 30);
+    ok(e2.grab === 0, 'T4 a dodging fighter cannot be thrown'); features.dodge = false;
   }
 
   // ---------------- AIR COMBAT
@@ -767,7 +769,7 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
   ok(S.shinobi.walkSpeed > S.ronin.walkSpeed && S.ronin.walkSpeed > S.titan.walkSpeed, 'CH1 walk speed: Shinobi > Ronin > Titan');
   const peak = (id: string) => { const f = new Fighter(S[id], bounds); const g = new Fighter(S.ronin, bounds); f.reset(-5, 0, 1); g.reset(5, 0, -1); const cm = new CombatManager([f, g]); let y = 0; cm.step([{ ...emptyInput(), jump: true }, emptyInput()]); for (let i = 0; i < 60; i++) { cm.step([emptyInput(), emptyInput()]); y = Math.max(y, f.y); } return y; };
   ok(peak('shinobi') > peak('ronin') && peak('ronin') > peak('titan'), `CH2 jump height differs: Shinobi ${peak('shinobi').toFixed(2)} > Ronin ${peak('ronin').toFixed(2)} > Titan ${peak('titan').toFixed(2)} m`);
-  const sidestep = (id: string) => { const f = new Fighter(S[id], bounds); const g = new Fighter(S.ronin, bounds); f.reset(-5, 0, 1); g.reset(5, 0, -1); const cm = new CombatManager([f, g]); cm.step([{ ...emptyInput(), dodge: 1 }, emptyInput()]); for (let i = 0; i < 30; i++) cm.step([emptyInput(), emptyInput()]); return Math.abs(f.z); };
+  const sidestep = (id: string) => { features.dodge = true; const f = new Fighter(S[id], bounds); const g = new Fighter(S.ronin, bounds); f.reset(-5, 0, 1); g.reset(5, 0, -1); const cm = new CombatManager([f, g]); cm.step([{ ...emptyInput(), dodge: 1 }, emptyInput()]); for (let i = 0; i < 30; i++) cm.step([emptyInput(), emptyInput()]); features.dodge = false; return Math.abs(f.z); };
   ok(sidestep('shinobi') > sidestep('ronin') && sidestep('ronin') > sidestep('titan'), `CH3 sidestep distance differs: Shinobi ${sidestep('shinobi').toFixed(2)} > Ronin ${sidestep('ronin').toFixed(2)} > Titan ${sidestep('titan').toFixed(2)} m`);
   ok(S.titan.maxHealth > S.ronin.maxHealth && S.ronin.maxHealth > S.shinobi.maxHealth, 'CH4 health: Titan > Ronin > Shinobi');
   const dmg = (id: string) => S[id].attacks.heavy.damage;
@@ -1113,6 +1115,17 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
   }
 }
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+// ---- the sidestep (Q/E, touch DODGE) is removed for both players and the AI
+{
+  ok(features.dodge === false, 'DG1 the dodge feature is off by default');
+  const { a, b, cm } = mk(); cm.step([{ ...emptyInput(), dodge: 1 }, { ...emptyInput(), dodge: -1 }]);
+  let dodged = false; for (let i = 0; i < 30; i++) { cm.step([emptyInput(), emptyInput()]); if (a.state === 'dodge' || b.state === 'dodge') dodged = true; }
+  ok(!dodged && a.state !== 'dodge' && b.state !== 'dodge' && a.z === 0 && b.z === 0, 'DG2 a dodge input does nothing for either fighter');
+  const { a: x, b: y, cm: cm2 } = mk(); const ai = new EnemyAI('HARD', 'AGGRESSIVE', 7); let aiDodged = 0;
+  x.reset(-0.8, 0, 1); y.reset(0.8, 0, -1);
+  for (let i = 0; i < 1500; i++) { const inp = ai.think(y, x); if (inp.dodge !== 0) aiDodged++; cm2.step([i % 40 === 0 ? { ...emptyInput(), pressed: ['heavy'] } : emptyInput(), inp]); if (y.health < 300) y.health = y.stats.maxHealth; }
+  ok(aiDodged === 0, `DG3 the AI never asks to dodge (${aiDodged} dodge inputs over 1500 frames)`);
+}
 process.exit(fails ? 1 : 0);
 
 

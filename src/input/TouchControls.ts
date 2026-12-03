@@ -18,7 +18,6 @@ const BUTTONS: BtnDef[] = [
   { action: 'heavy', label: 'HEAVY', cls: 'heavy' },
   { action: 'kick', label: 'KICK', cls: 'kick' },
   { action: 'jump', label: 'JUMP', cls: 'jump' },
-  { action: 'dodge', label: 'DODGE', cls: 'dodge' },
   { action: 'grab', label: 'GRAB', cls: 'grab' },
   { action: 'crouch', label: 'DUCK', cls: 'crouch' },
   { action: 'style', label: 'STYLE', cls: 'style' },

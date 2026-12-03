@@ -1,6 +1,6 @@
 import type { Button, FighterInput } from '../combat/types';
 
-const GAME_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyC', 'KeyG', 'KeyB', 'KeyQ', 'KeyE', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyI', 'Space', 'ShiftLeft', 'ShiftRight',
+const GAME_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyC', 'KeyG', 'KeyB', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyI', 'Space', 'ShiftLeft', 'ShiftRight',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
 /**
@@ -8,12 +8,11 @@ const GAME_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyC', 'KeyG', 'KeyB
  * once per fixed simulation step, so input timing is independent of render FPS.
  *
  *  A/D or ←/→  move (hold back = auto-block)     W/Space/↑ jump     S/↓ step toward camera     Shift step away
- *  J light   K heavy   L kick    G grab/throw    C crouch (+J launcher, +K sweep, +L low kick)    Q/E sidestep
+ *  J light   K heavy   L kick    G grab/throw    C crouch (+J launcher, +K sweep, +L low kick)
  */
 export class KeyboardInput {
   private down = new Set<string>();
   private queue: Button[] = [];
-  private dodgeQueue = 0;
   private jumpQueued = false;
   enabled = true;
 
@@ -36,8 +35,6 @@ export class KeyboardInput {
     else if (e.code === 'KeyB') this.queue.push('style');
     else if (e.code === 'KeyU') this.queue.push('special');
     else if (e.code === 'KeyI') this.queue.push('ultimate');
-    else if (e.code === 'KeyQ') this.dodgeQueue = 1;
-    else if (e.code === 'KeyE') this.dodgeQueue = -1;
     else if (e.code === 'KeyW' || e.code === 'Space' || e.code === 'ArrowUp') this.jumpQueued = true;
   };
 
@@ -55,9 +52,9 @@ export class KeyboardInput {
       block: false, // no block button: holding back blocks automatically (see Fighter.stepNeutral)
       side: this.enabled ? (this.held('KeyS', 'ArrowDown') ? 1 : 0) - (this.held('ShiftLeft', 'ShiftRight') ? 1 : 0) : 0, // depth walk: S/Down toward the camera, Shift away
       pressed: this.enabled ? this.queue : [],
-      dodge: this.enabled ? this.dodgeQueue : 0,
+      dodge: 0, // no keyboard dodge (Q/E removed); the touch DODGE button still sends one
     };
-    this.queue = []; this.dodgeQueue = 0; this.jumpQueued = false;
+    this.queue = []; this.jumpQueued = false;
     return inp;
   }
 

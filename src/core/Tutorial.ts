@@ -24,7 +24,6 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   { id: 'light', title: 'LIGHT ATTACK', text: 'Hit the dummy with a light attack: J  (LIGHT). Get close first.', key: 'lightHit', need: 1, dummy: 'idle' },
   { id: 'heavy', title: 'HEAVY ATTACK', text: 'Land a heavy attack: K  (HEAVY). Slower, but it knocks down.', key: 'heavyHit', need: 1, dummy: 'idle' },
   { id: 'block', title: 'BLOCK', text: 'The dummy will swing at you. Hold BACK (A or D away from it) to block - tap back just as it hits to PARRY.', key: 'blocked', need: 1, dummy: 'parry' },
-  { id: 'dodge', title: 'DODGE', text: 'Sidestep the dummy\'s big attack with Q or E  (DODGE) just before it lands.', key: 'dodged', need: 1, dummy: 'dodge' },
   { id: 'combo', title: 'COMBO', text: 'Chain three hits: J, J, J  (tap LIGHT three times as each one connects).', key: 'combo', need: 1, dummy: 'idle' },
   { id: 'special', title: 'SPECIAL', text: 'Use your special with U  (SPECIAL). It costs shadow energy (free in training).', key: 'special', need: 1, dummy: 'idle' },
   { id: 'ultimate', title: 'ULTIMATE', text: 'Unleash your ultimate with I  (ULT).', key: 'ultimate', need: 1, dummy: 'idle' },

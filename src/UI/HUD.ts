@@ -103,7 +103,7 @@ export class HUD {
     this.myStyleBtn.onclick = () => this.onMyStyle();
     this.training.append(dm, ai, this.myStyleBtn, moves, tut, reset, exit);
 
-    const hint = el('div', 'hint', '<b>A/D</b>move <b>W</b>jump <b>Hold back</b>block (tap = parry) <b>C</b>crouch <b>G</b>grab <b>B</b>style move <b>S/Shift</b>walk around <b>Q/E</b>sidestep <b>J</b>light <b>K</b>heavy <b>L</b>kick <b>U</b>special <b>+direction</b>more moves <b>I</b>ultimate <b>Esc</b>pause');
+    const hint = el('div', 'hint', '<b>A/D</b>move <b>W</b>jump <b>Hold back</b>block (tap = parry) <b>C</b>crouch <b>G</b>grab <b>B</b>style move <b>S/Shift</b>walk around <b>J</b>light <b>K</b>heavy <b>L</b>kick <b>U</b>special <b>+direction</b>more moves <b>I</b>ultimate <b>Esc</b>pause');
     this.root.append(this.letterEl, top, this.combo, this.calloutL, this.calloutR, this.banner, hint, this.fps, this.perf, this.camDbg, this.muteBtn, this.training, this.tutorialEl);
     parent.append(this.root, this.select, this.result, this.movesEl);
   }

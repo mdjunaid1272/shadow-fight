@@ -730,7 +730,7 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
   { const tut = new Tutorial(); const seen: string[] = []; let done = false;
     tut.onChange = (s) => { if (s) seen.push(s.id); }; tut.onComplete = () => { done = true; };
     tut.start();
-    ok(tut.active && tut.step?.id === 'move' && tut.count === 9, 'TR1 the tutorial starts at step 1 of 9 (movement)');
+    ok(tut.active && tut.step?.id === 'move' && tut.count === 8, 'TR1 the tutorial starts at step 1 of 8 (movement)');
     tut.note('lightHit'); tut.note('heavyHit'); ok(tut.step?.id === 'move', 'TR1 unrelated actions do not complete a step');
     tut.note('moved', 1.2); ok(tut.step?.id === 'move' && Math.abs(tut.progress - 0.4) < 0.01, 'TR1 distance steps show progress');
     tut.note('moved', 2); ok(tut.step?.id === 'jump', 'TR1 walking 3 m completes MOVE');

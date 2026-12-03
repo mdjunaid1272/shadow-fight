@@ -736,7 +736,7 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
     tut.note('moved', 2); ok(tut.step?.id === 'jump', 'TR1 walking 3 m completes MOVE');
     tut.note('jumped'); tut.note('lightHit'); tut.note('heavyHit'); tut.note('blocked'); tut.note('dodged'); tut.note('combo'); tut.note('special'); tut.note('ultimate');
     ok(done && !tut.active, `TR1 completing every action in order finishes the tutorial (${seen.join(' > ')})`);
-    ok(seen.join(',') === 'move,jump,light,heavy,block,dodge,combo,special,ultimate', 'TR1 it teaches movement, jumping, attacks, blocking, dodging, combos, special and ultimate in that order');
+    ok(seen.join(',') === 'move,jump,light,heavy,block,combo,special,ultimate', 'TR1 it teaches movement, jumping, attacks, blocking, combos, special and ultimate in that order (no keyboard dodge)');
   }
   { // actions done BEFORE a step starts do not count for it (no accidental skipping)
     const tut = new Tutorial(); tut.start(); tut.note('moved', 5); tut.note('lightHit'); tut.note('lightHit');

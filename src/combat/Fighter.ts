@@ -1,4 +1,4 @@
-import type { AttackData, Button, CharacterStats, FighterInput, FighterState, HitSample } from './types';
+﻿import type { AttackData, Button, CharacterStats, FighterInput, FighterState, HitSample } from './types';
 
 export interface ArenaBounds { x: number; z: number }
 
@@ -6,7 +6,7 @@ const GRAVITY = 0.014;
 const JUMP_VY = 0.2;
 const BUFFER_FRAMES = 8;
 /** Game-wide switches. The sidestep / dodge (Q/E, touch DODGE) is OFF for both players and the AI; the machinery stays so it can be re-enabled. */
-export const features = { dodge: false };
+export const features = { dodge: false, /** walking around the opponent (depth); off = fighters stay on one line and never turn */ depth: false };
 const DODGE_FRAMES = 24;
 const DODGE_COOLDOWN = 18;
 const KO_LIE_FRAMES = 60;      // ~1 s on the floor after a knockdown (reference footage: 1-2 s)
@@ -260,7 +260,7 @@ export class Fighter {
     if (features.dodge && inp.dodge !== 0 && this.dodgeCooldown === 0) {
       this.dodgeDir = inp.dodge; this.setState('dodge'); this.dodgeCooldown = DODGE_FRAMES + DODGE_COOLDOWN; return;
     }
-    const side = Math.max(-1, Math.min(1, inp.side ?? 0));
+    const side = features.depth ? Math.max(-1, Math.min(1, inp.side ?? 0)) : 0;
     if (inp.jump) {
       this.setState('jump'); this.usedDouble = false; this.vy = JUMP_VY * (this.stats.jump ?? 1);
       const t = this.airTarget(inp.fwd, side);
@@ -411,12 +411,12 @@ export class Fighter {
   private stepJump(inp: FighterInput): void {
     if (inp.jump && this.stats.doubleJump && !this.usedDouble) { // double jump (Wind style): a second, slightly lower hop, steerable
       this.usedDouble = true; this.vy = JUMP_VY * (this.stats.jump ?? 1) * 0.85;
-      const t = this.airTarget(inp.fwd, Math.max(-1, Math.min(1, inp.side ?? 0))); this.jvx = t.x; this.jvz = t.z;
+      const t = this.airTarget(inp.fwd, features.depth ? Math.max(-1, Math.min(1, inp.side ?? 0)) : 0); this.jvx = t.x; this.jvz = t.z;
     }
     const b = this.buffered?.button;
     if (b === 'light' || b === 'heavy' || b === 'kick') { this.startAttack(this.airAttackFor(b, this.buffered!.fwd, this.buffered!.side)); return; }
     // limited air control: the held direction steers the jump (6% of the gap per frame), it never overrides it outright
-    const t = this.airTarget(inp.fwd, Math.max(-1, Math.min(1, inp.side ?? 0)));
+    const t = this.airTarget(inp.fwd, features.depth ? Math.max(-1, Math.min(1, inp.side ?? 0)) : 0);
     this.jvx += (t.x - this.jvx) * AIR_CONTROL; this.jvz += (t.z - this.jvz) * AIR_CONTROL;
     this.x += this.jvx; this.z += this.jvz;
     this.vy -= GRAVITY; this.y += this.vy;
@@ -539,4 +539,5 @@ export class Fighter {
   shove(dx: number, dz: number, amount: number): void { this.kx = dx * amount; this.kz = dz * amount; }
   win(): void { if (this.state !== 'defeat') { this.attack = null; this.setState('victory'); } }
 }
+
 

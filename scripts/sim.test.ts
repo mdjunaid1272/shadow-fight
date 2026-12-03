@@ -1,4 +1,4 @@
-import { RONIN } from '../src/combat/AttackData';
+﻿import { RONIN } from '../src/combat/AttackData';
 import { CombatManager } from '../src/combat/CombatManager';
 import { Fighter, features } from '../src/combat/Fighter';
 import { emptyInput, type AttackData, type Button, type FighterInput } from '../src/combat/types';
@@ -367,6 +367,7 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
     ok(r1.s === r2.s, 'S8 identical inputs give an identical simulation (deterministic)');
   }
 
+  features.depth = true; // depth walking is off in the game; M1-M6 test its mechanics with it on
   // M1. lateral movement: side=+1 is toward the camera (+z) for BOTH fighters, whichever way they face
   { const { a, b, cm } = mk(); const side = { ...emptyInput(), side: 1 };
     const d0 = Math.hypot(a.x - b.x, a.z - b.z);
@@ -405,6 +406,8 @@ import { ModeManager, STORY, CHAPTERS } from '../src/core/Modes';
     ok(a.state === 'jump' || a.landTimer > 0 || a.y >= 0, 'M6 jump continues normally');
     ok(a.z > z1 + 0.05 && a.z < 1.5, `M6 holding a direction steers the jump gradually (z ${z1.toFixed(2)} -> ${a.z.toFixed(2)})`);
   }
+  features.depth = false;
+  { const { a, b, cm } = mk(); run(cm, 60, () => ({ ...emptyInput(), side: 1 }), () => ({ ...emptyInput(), side: -1 })); ok(a.z === 0 && b.z === 0 && a.fx === 1 && b.fx === -1, 'M8 with depth walking off, fighters stay on one line and never turn'); }
   // M7. input buffering: a press made up to 8 frames before the fighter can act is not lost
   { const { a, cm } = mk(); cm.step([{ ...emptyInput(), dodge: 1 }, idle()]); run(cm, 18); // dodge lasts 24 frames
     cm.step([press('light'), idle()]); let started = -1;
@@ -1127,5 +1130,6 @@ console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   ok(aiDodged === 0, `DG3 the AI never asks to dodge (${aiDodged} dodge inputs over 1500 frames)`);
 }
 process.exit(fails ? 1 : 0);
+
 
 
